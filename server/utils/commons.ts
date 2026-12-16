@@ -35,7 +35,7 @@ export async function findAircraftPhotos(subject: string): Promise<PhotoEmbed[]>
   try {
     const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, {
       headers: { 'User-Agent': `FSLS-AI/1.0 (${contact || 'Flight Sim Live Intelligence Studio; aircraft photo references'})` },
-      redirect: 'error', signal: AbortSignal.timeout(3500),
+      redirect: 'manual', signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return [];
     const data = await response.json() as { query?: { pages?: CommonsPage[] } };

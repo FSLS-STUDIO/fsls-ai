@@ -22,7 +22,7 @@ export async function askOpenAI(key: string, { input, instructions, level, image
         ...(model.startsWith('gpt-6') && { reasoning: { effort: profile.effort } }),
         max_output_tokens: profile.tokens, store: false,
       }),
-      redirect: 'error', signal: AbortSignal.timeout(timeout),
+      redirect: 'manual', signal: AbortSignal.timeout(timeout),
     });
   } catch {
     console.warn('FSLS AI: OpenAI connection failed or timed out');

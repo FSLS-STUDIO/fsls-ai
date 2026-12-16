@@ -20,7 +20,7 @@ export async function askGemini(key: string, { input, instructions, level, image
         ...(model === 'gemini-3.8-flash' && { thinkingConfig: { thinkingLevel: level === 'high' ? 'medium' : 'low' } }),
       },
     }),
-    redirect: 'error', signal: AbortSignal.timeout(timeout),
+    redirect: 'manual', signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) {
     console.error('FSLS AI: Gemini request failed', response.status);

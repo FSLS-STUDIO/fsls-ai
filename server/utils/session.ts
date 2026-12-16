@@ -46,7 +46,7 @@ export async function getSessionFromCookie(cookieHeader: string | null, isHttp: 
 
   const res = await fetch(`${neonAuthURL}/get-session?disableCookieCache=true`, {
     headers: { cookie },
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) return null;
