@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { modes, type Conversation, type Message } from '../../../src/lib/chat';
 import { sql } from '../../utils/db';
 import { chooseLevel } from '../../utils/model';
-import { askOpenAI, openAIKey } from '../../utils/openai';
+import { chatProviderKeys, generateReply } from '../../utils/chat-reply';
 
 const request = z.object({
   id: z.string().uuid().nullish(),
@@ -30,7 +30,7 @@ export default defineHandler(async (event) => {
     previous = conversation.messages;
   }
   if (previous.length >= 200) throw createError({ statusCode: 409, statusMessage: 'This chat is full. Start a new conversation to continue.' });
-  const key = openAIKey();
+  const keys = chatProviderKeys();
   const day = new Date().toISOString().slice(0, 10);
   const allowance = await sql`
     INSERT INTO public.fsls_chat_usage AS usage (owner_id, usage_day, requests, last_request)
@@ -57,7 +57,7 @@ export default defineHandler(async (event) => {
   }
   const level = chooseLevel(mode, message, !!modelImage);
   const input = [...previous, userMessage];
-  const answer = await askOpenAI(key, input, level, modelImage);
+  const answer = await generateReply(keys, input, level, modelImage);
   const messages = JSON.stringify([...input, answer]);
   const heading = Array.from(message.replace(/\s+/g, ' ') || 'Image discussion');
   const title = heading.length > 48 ? `${heading.slice(0, 47).join('')}…` : heading.join('');

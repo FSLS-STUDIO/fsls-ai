@@ -1,0 +1,39 @@
+import { createError } from 'nitro/h3';
+import type { ProviderReply, ProviderRequest } from './chat-reply';
+import { modelProfiles } from './model';
+import { parseReply, replyFormat } from './reply-format';
+
+export async function askGemini(key: string, { input, instructions, level, image, timeout }: ProviderRequest): Promise<ProviderReply> {
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+  const contents = input.map(({ role, content }, index) => ({
+    role: role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: content }, ...(image && index === input.length - 1 ? [{ inlineData: { mimeType: 'image/jpeg', data: image } }] : [])],
+  }));
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: instructions }] }, contents,
+      generationConfig: {
+        responseMimeType: 'application/json', responseJsonSchema: replyFormat.schema,
+        maxOutputTokens: modelProfiles[level].tokens,
+        ...(model === 'gemini-3.8-flash' && { thinkingConfig: { thinkingLevel: level === 'high' ? 'medium' : 'low' } }),
+      },
+    }),
+    redirect: 'error', signal: AbortSignal.timeout(timeout),
+  });
+  if (!response.ok) {
+    console.error('FSLS AI: Gemini request failed', response.status);
+    throw new Error('Gemini request failed');
+  }
+  const data = await response.json() as {
+    promptFeedback?: { blockReason?: string };
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+  };
+  const candidate = data.candidates?.[0];
+  if (data.promptFeedback?.blockReason || ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY', 'RECITATION'].includes(candidate?.finishReason ?? '')) {
+    return { refusal: 'I can’t help with that request.' };
+  }
+  if (candidate?.finishReason === 'MAX_TOKENS') throw createError({ statusCode: 502, data: { detail: 'The reply was too long to finish. Try a shorter question or choose a higher level.' } });
+  return parseReply(candidate?.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? '').join('') ?? '');
+}

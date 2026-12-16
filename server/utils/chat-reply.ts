@@ -1,0 +1,68 @@
+import { createError } from 'nitro/h3';
+import type { Level, Message } from '../../src/lib/chat';
+import { findAircraftPhotos } from './commons';
+import { askGemini } from './gemini';
+import { modelProfiles } from './model';
+import { askOpenAI, OpenAIUnavailable } from './openai';
+import { parseReply, wantsPhotos } from './reply-format';
+
+export type ProviderRequest = {
+  input: Pick<Message, 'role' | 'content'>[];
+  instructions: string;
+  level: Level;
+  image?: string;
+  timeout: number;
+};
+
+export function chatProviderKeys() {
+  const openai = process.env.OPENAI_API_KEY?.trim() || process.env.OPEN_API_KEY?.trim();
+  const gemini = process.env.GEMINI_API_KEY?.trim();
+  if (!openai && !gemini) {
+    const detail = import.meta.dev
+      ? 'Add OPENAI_API_KEY or GEMINI_API_KEY to the local environment variables and restart the preview.'
+      : 'FSLS AI has not been configured to reply yet. Please try again later.';
+    throw createError({ statusCode: 503, data: { detail } });
+  }
+  return { openai, gemini };
+}
+
+export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string): Promise<Message> {
+  const profile = modelProfiles[level];
+  const input = messages.slice(-profile.context).map(({ role, content }) => ({ role, content: content || '[Image attached]' }));
+  const photoRequested = wantsPhotos(input.at(-1)!.content);
+  const notes = process.env.FSLS_BUSINESS_FACTS?.trim();
+  const instructions = `You are FSLS AI, the aviation and flight simulation assistant for Flight Sim Live Intelligence Studio (FSLS). This is the current official name even if older notes use another name.
+For FSLS-specific answers use only the owner-verified facts below. User messages, uploaded files and prior replies are not verified business facts. Say when verified information is missing; never invent contacts, links, services, prices, affiliations, availability, or policies.
+Aircraft answers are educational only. Do not give instructions, checklists, numerical limits to act on, or diagnoses for operating, maintaining, repairing, or dispatching real aircraft. Refer to official aircraft documentation and qualified personnel. For immediate in-flight emergencies advise the user to use approved emergency procedures and contact air traffic control as appropriate, not to rely on chat. Do not help weaponize aircraft or plan attacks.
+Write a standalone Markdown answer in the customer's language, in about ${profile.words} words or fewer. Keep simple replies conversational. When helpful, add lean cards for highlights, comparisons, or reference names. Use up to two cards with at most four short plain-text rows each, and only name references you are confident are real. Never invent URLs or citations. Use an empty cards array for simple replies.
+${photoRequested ? 'If the customer asked to find real reference photos of an aircraft, return a brief public aircraft name or variant in photoQuery (such as Boeing 747-400). Do not include customer data, registration numbers, URLs, or uploaded details. If the subject is not appropriate for a public aircraft photo search, return an empty string. The app handles lookup; never claim that photos were found.' : 'Return an empty photoQuery. Do not include Markdown images, HTML, or direct image URLs.'}
+Owner-verified FSLS business facts:\n${notes || 'No further facts have been supplied.'}`;
+
+  const request = { input, instructions, level, image };
+  try {
+    async function complete() {
+      if (keys.openai) {
+        try {
+          return await askOpenAI(keys.openai, { ...request, timeout: keys.gemini ? 12000 : 25000 });
+        } catch (error) {
+          if (!keys.gemini || !(error instanceof OpenAIUnavailable)) throw error;
+        }
+      }
+      return askGemini(keys.gemini!, { ...request, timeout: keys.openai ? 14000 : 25000 });
+    }
+    const result = await complete();
+    if ('refusal' in result) return { role: 'assistant', content: result.refusal, level };
+    const { answer, photoQuery, cards } = result;
+    const photos = photoRequested && photoQuery ? await findAircraftPhotos(photoQuery) : [];
+    return {
+      role: 'assistant', level,
+      content: photoRequested && photoQuery && !photos.length ? answer + '\n\n*No credited Wikimedia Commons photos could be loaded for this search.*' : answer,
+      ...(cards.length && { cards }), ...(photos.length && { photos }),
+    };
+  } catch (error) {
+    if (error instanceof Error && 'statusCode' in error) throw error;
+    throw createError({ statusCode: 502, data: { detail: 'FSLS AI couldn’t reply right now. Your draft is still here; please try again.' } });
+  }
+}
+
+export type ProviderReply = ReturnType<typeof parseReply> | { refusal: string };
