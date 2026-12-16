@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUp, LoaderCircle, LockKeyhole, Menu, MessageSquare, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ChatReply } from '@/components/ChatReply';
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ChatWelcome } from '@/components/ChatWelcome';
 import { Button } from '@/components/ui/button';
@@ -130,7 +131,9 @@ function ChatBubble({ message }: { message: Message }) {
   return (
     <article className={`flex gap-3 ${isUser ? 'justify-end' : 'items-start'}`} aria-label={isUser ? 'You' : 'FSLS AI'}>
       {!isUser && <img src="/assets/fsls-mark.svg" alt="" className="mt-1 size-8 shrink-0" />}
-      <div className={`max-w-[88%] whitespace-pre-wrap break-words rounded-[18px] px-4 py-3 text-sm leading-relaxed sm:max-w-[82%] sm:text-[15px] ${isUser ? 'rounded-br-md bg-[var(--runway)] text-white' : 'rounded-tl-md border border-[var(--line)] bg-white'}`}>{message.content}</div>
+      <div className={`min-w-0 max-w-[88%] break-words rounded-[18px] px-4 py-3 text-sm leading-relaxed sm:max-w-[82%] sm:text-[15px] ${isUser ? 'whitespace-pre-wrap rounded-br-md bg-[var(--runway)] text-white' : 'rounded-tl-md border border-[var(--line)] bg-white'}`}>
+        {isUser ? message.content : <ChatReply content={message.content} />}
+      </div>
     </article>
   );
 }
