@@ -1,10 +1,10 @@
 import { useRef, type RefObject } from 'react';
-import { ArrowUp, ChevronDown, Gauge, ImagePlus, LoaderCircle, LockKeyhole, RotateCcw, X } from 'lucide-react';
+import { ArrowUp, ChevronDown, Cpu, Gauge, ImagePlus, LoaderCircle, LockKeyhole, RotateCcw, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { DraftImage } from '@/lib/chat-image';
-import type { Mode } from '@/lib/chat';
+import type { Mode, Provider } from '@/lib/chat';
 
 const descriptions: Record<Mode, string> = {
   auto: 'Picks a level based on your question', low: 'Fast and efficient', medium: 'Balanced speed and detail', high: 'More depth for complex questions',
@@ -20,6 +20,8 @@ type Props = {
   processing: boolean;
   mode: Mode;
   setMode: (mode: Mode) => void;
+  provider: Provider;
+  setProvider: (provider: Provider) => void;
   user: boolean;
   sessionLoading: boolean;
   busy: boolean;
@@ -29,7 +31,7 @@ type Props = {
   send: () => void;
 };
 
-export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, mode, setMode, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
+export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, mode, setMode, provider, setProvider, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <footer className="shrink-0 px-4 pb-3 pt-2 sm:px-8 sm:pb-4">
@@ -38,12 +40,19 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
         <form onSubmit={(event) => { event.preventDefault(); send(); }} className="fsls-glass rounded-2xl p-2.5 shadow-[0_8px_36px_#0006] focus-within:border-cyan-300/45">
           {image && <div className="mb-1.5 ml-2 mt-1 inline-flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1.5 pr-2"><img src={image.dataUrl} alt="Image preview" className="size-11 shrink-0 rounded-lg object-cover" /><span className="min-w-0 max-w-[180px] truncate text-xs">{image.name}</span><button type="button" onClick={clearImage} disabled={busy} aria-label="Remove image" className="grid size-7 shrink-0 place-items-center rounded-md text-[var(--muted-ink)] hover:bg-[var(--ice)] disabled:opacity-50"><X size={15} /></button></div>}
           <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Message FSLS AI…" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-24 min-h-10 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
-          <div className="flex items-center gap-2 px-0.5">
+          <div className="flex flex-wrap items-center gap-2 px-0.5">
             {user && <><input ref={input} aria-label="Upload image" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) setFile(file); event.currentTarget.value = ''; }} /><button type="button" disabled={busy || processing} onClick={() => input.current?.click()} aria-label="Attach image" title="Attach JPG, PNG, or WebP" className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[var(--runway)] hover:bg-[var(--ice)] disabled:opacity-60">{processing ? <LoaderCircle size={17} className="motion-safe:animate-spin" /> : <ImagePlus size={17} />}</button></>}
+            {user && <div className="relative flex items-center text-[var(--muted-ink)]" title="Auto tries ChatGPT first and uses Gemini if needed. Choose a provider to use it exclusively.">
+              <Cpu size={14} className="pointer-events-none absolute left-2.5" />
+              <select aria-label="AI provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
+                <option value="auto">Auto provider</option><option value="openai">ChatGPT</option><option value="gemini">Gemini</option>
+              </select>
+              <ChevronDown size={12} className="pointer-events-none absolute right-2" />
+            </div>}
             <div className="relative flex items-center text-[var(--muted-ink)]" title={descriptions[mode]}>
               <Gauge size={15} className="pointer-events-none absolute left-2.5" />
               <select aria-label="AI model level" value={mode} onChange={(event) => setMode(event.target.value as Mode)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-7 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
-                <option value="auto">Auto</option><option value="low">FSLS AI Low</option><option value="medium">FSLS AI Medium</option><option value="high">FSLS AI High</option>
+                <option value="auto">Auto level</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
               </select>
               <ChevronDown size={13} className="pointer-events-none absolute right-2" />
             </div>

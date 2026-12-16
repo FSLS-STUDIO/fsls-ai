@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { defineHandler } from 'nitro';
 import { assertBodySize, createError, readValidatedBody } from 'nitro/h3';
 import { z } from 'zod';
-import { modes, type Conversation, type Message } from '../../../src/lib/chat';
+import { modes, providers, type Conversation, type Message } from '../../../src/lib/chat';
 import { sql } from '../../utils/db';
 import { chooseLevel } from '../../utils/model';
 import { chatProviderKeys, generateReply } from '../../utils/chat-reply';
@@ -11,12 +11,13 @@ const request = z.object({
   id: z.string().uuid().nullish(),
   message: z.string().trim().max(4000),
   mode: z.enum(modes).default('auto'),
+  provider: z.enum(providers).default('auto'),
   image: z.string().max(1_333_336).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
 }).refine(({ message, image }) => !!message || !!image);
 
 export default defineHandler(async (event) => {
   assertBodySize(event, 1_360_000);
-  const { id, message, mode, image } = await readValidatedBody(event, (body) => request.parse(body));
+  const { id, message, mode, provider, image } = await readValidatedBody(event, (body) => request.parse(body));
   const owner: string = event.context.userId;
   const bytes = image ? Buffer.from(image, 'base64') : null;
   if (bytes && (bytes.length < 4 || bytes.length > 1_000_000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217)) {
@@ -30,7 +31,7 @@ export default defineHandler(async (event) => {
     previous = conversation.messages;
   }
   if (previous.length >= 200) throw createError({ statusCode: 409, statusMessage: 'This chat is full. Start a new conversation to continue.' });
-  const keys = chatProviderKeys();
+  const keys = chatProviderKeys(provider);
   const day = new Date().toISOString().slice(0, 10);
   const allowance = await sql`
     INSERT INTO public.fsls_chat_usage AS usage (owner_id, usage_day, requests, last_request)
@@ -57,7 +58,7 @@ export default defineHandler(async (event) => {
   }
   const level = chooseLevel(mode, message, !!modelImage);
   const input = [...previous, userMessage];
-  const answer = await generateReply(keys, input, level, modelImage);
+  const answer = await generateReply(keys, input, level, modelImage, provider);
   const messages = JSON.stringify([...input, answer]);
   const heading = Array.from(message.replace(/\s+/g, ' ') || 'Image discussion');
   const title = heading.length > 48 ? `${heading.slice(0, 47).join('')}…` : heading.join('');

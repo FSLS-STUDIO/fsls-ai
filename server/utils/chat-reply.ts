@@ -1,5 +1,5 @@
 import { createError } from 'nitro/h3';
-import type { Level, Message } from '../../src/lib/chat';
+import { providerNames, type Level, type Message, type Provider } from '../../src/lib/chat';
 import { findAircraftPhotos } from './commons';
 import { askGemini } from './gemini';
 import { modelProfiles } from './model';
@@ -14,9 +14,16 @@ export type ProviderRequest = {
   timeout: number;
 };
 
-export function chatProviderKeys() {
+export function chatProviderKeys(provider: Provider) {
   const openai = process.env.OPENAI_API_KEY?.trim() || process.env.OPEN_API_KEY?.trim();
   const gemini = process.env.GEMINI_API_KEY?.trim();
+  if ((provider === 'openai' && !openai) || (provider === 'gemini' && !gemini)) {
+    const name = providerNames[provider];
+    const detail = import.meta.dev
+      ? `${name} isn’t configured. Add ${provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'} to the local environment variables and restart the preview, or select Auto.`
+      : `${name} isn’t available. Select Auto or another provider.`;
+    throw createError({ statusCode: 503, data: { detail } });
+  }
   if (!openai && !gemini) {
     const detail = import.meta.dev
       ? 'Add OPENAI_API_KEY or GEMINI_API_KEY to the local environment variables and restart the preview.'
@@ -26,7 +33,7 @@ export function chatProviderKeys() {
   return { openai, gemini };
 }
 
-export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string): Promise<Message> {
+export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string, provider: Provider = 'auto'): Promise<Message> {
   const profile = modelProfiles[level];
   const input = messages.slice(-profile.context).map(({ role, content }) => ({ role, content: content || '[Image attached]' }));
   const photoRequested = wantsPhotos(input.at(-1)!.content);
@@ -39,23 +46,25 @@ ${photoRequested ? 'If the customer asked to find real reference photos of an ai
 Owner-verified FSLS business facts:\n${notes || 'No further facts have been supplied.'}`;
 
   const request = { input, instructions, level, image };
+  let used: Exclude<Provider, 'auto'> = provider === 'gemini' || !keys.openai ? 'gemini' : 'openai';
   try {
     async function complete() {
-      if (keys.openai) {
+      if (used === 'openai' && keys.openai) {
         try {
-          return await askOpenAI(keys.openai, { ...request, timeout: keys.gemini ? 12000 : 25000 });
+          return await askOpenAI(keys.openai, { ...request, timeout: provider === 'auto' && keys.gemini ? 12000 : 25000 });
         } catch (error) {
-          if (!keys.gemini || !(error instanceof OpenAIUnavailable)) throw error;
+          if (provider !== 'auto' || !keys.gemini || !(error instanceof OpenAIUnavailable)) throw error;
+          used = 'gemini';
         }
       }
-      return askGemini(keys.gemini!, { ...request, timeout: keys.openai ? 14000 : 25000 });
+      return askGemini(keys.gemini!, { ...request, timeout: provider === 'auto' && keys.openai ? 14000 : 25000 });
     }
     const result = await complete();
-    if ('refusal' in result) return { role: 'assistant', content: result.refusal, level };
+    if ('refusal' in result) return { role: 'assistant', content: result.refusal, level, provider: used };
     const { answer, photoQuery, cards } = result;
     const photos = photoRequested && photoQuery ? await findAircraftPhotos(photoQuery) : [];
     return {
-      role: 'assistant', level,
+      role: 'assistant', level, provider: used,
       content: photoRequested && photoQuery && !photos.length ? answer + '\n\n*No credited Wikimedia Commons photos could be loaded for this search.*' : answer,
       ...(cards.length && { cards }), ...(photos.length && { photos }),
     };
