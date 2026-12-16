@@ -1,0 +1,13 @@
+export type Message = { role: 'user' | 'assistant'; content: string };
+export type ChatSummary = { id: string; title: string; updatedAt: string };
+export type Conversation = ChatSummary & { messages: Message[] };
+
+export async function chatApi<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, { cache: 'no-store', ...options });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const text = body?.data?.detail ?? body?.statusMessage ?? body?.statusText;
+    throw new Error(response.status >= 500 && !body?.data?.detail ? 'The service is temporarily unavailable. Please try again.' : text || 'The request could not be completed.');
+  }
+  return response.json() as Promise<T>;
+}
