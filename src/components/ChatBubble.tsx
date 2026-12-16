@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import type { Message } from '@/lib/chat';
+import { ChatReply } from './ChatReply';
+import { FslsBrand } from './FslsBrand';
+
+export function ChatBubble({ message, draftImage }: { message: Message; draftImage?: string }) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const isUser = message.role === 'user';
+  const image = draftImage ?? (message.imageId ? `/api/images/${message.imageId}` : undefined);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopyStatus('Copied');
+    } catch {
+      setCopyStatus('Could not copy');
+    }
+  }
+
+  return (
+    <article className={`flex gap-3 ${isUser ? 'justify-end' : 'items-start'}`} aria-label={isUser ? 'You' : 'FSLS AI'}>
+      {!isUser && <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-cyan-300/20 bg-[var(--ice)]"><FslsBrand mark className="size-7" /></span>}
+      <div className="min-w-0 max-w-[85%] sm:max-w-[80%]">
+        {!isUser && <div className="mb-1.5 pl-0.5 text-xs font-bold text-[var(--ink)]">FSLS AI {message.level && <span className="ml-1.5 rounded border border-cyan-300/20 bg-cyan-400/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--runway)]">{message.level}</span>}</div>}
+        <div className={`break-words rounded-[18px] border px-4 py-3 text-sm leading-relaxed sm:text-[15px] ${isUser ? 'whitespace-pre-wrap rounded-br-md border-[#315171] bg-[#173452] text-[var(--ink)]' : 'fsls-glass rounded-tl-md'}`}>
+          {image && <img src={image} alt="Attached image" className={`max-h-72 rounded-xl border border-[var(--line)] object-contain ${message.content ? 'mb-2.5' : ''}`} />}
+          {isUser ? message.content : <ChatReply content={message.content} />}
+        </div>
+        {!isUser && <div className="mt-1.5 flex items-center gap-2"><button type="button" aria-label="Copy reply" title="Copy reply" onClick={copy} className="grid size-8 place-items-center rounded-lg text-[var(--muted-ink)] hover:bg-[var(--ice)] hover:text-[var(--runway)]">{copyStatus === 'Copied' ? <Check size={15} /> : <Copy size={15} />}</button><span role="status" className="text-xs text-[var(--muted-ink)]">{copyStatus}</span></div>}
+      </div>
+    </article>
+  );
+}

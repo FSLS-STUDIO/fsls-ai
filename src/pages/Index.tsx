@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, LoaderCircle, LockKeyhole, Menu, MessageSquare, ShieldCheck } from 'lucide-react';
+import { ImagePlus, LoaderCircle, Menu, MessageSquare, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ChatReply } from '@/components/ChatReply';
+import { ChatBubble } from '@/components/ChatBubble';
+import { ChatComposer } from '@/components/ChatComposer';
+import { ChatManageDialog, type ChatAction } from '@/components/ChatManageDialog';
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ChatWelcome } from '@/components/ChatWelcome';
+import { FslsBrand } from '@/components/FslsBrand';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { authClient, useAuthSession } from '@/lib/auth-client';
-import { chatApi, type ChatSummary, type Conversation, type Message } from '@/lib/chat';
-
-const palette = {
-  '--runway': '#2459C4', '--runway-hover': '#19489F', '--ink': '#142443', '--muted-ink': '#52627B',
-  '--paper': '#FAF9F6', '--sidebar-surface': '#F2F5F9', '--line': '#DCE3ED', '--ice': '#EAF1FF',
-} as CSSProperties;
+import { prepareChatImage, type DraftImage } from '@/lib/chat-image';
+import { chatApi, type ChatSummary, type Conversation, type Mode } from '@/lib/chat';
+import '@/components/fsls.css';
 
 type User = { id: string; name: string; email: string };
+type Outgoing = { message: string; mode: Mode; image?: string };
 
 export default function Index() {
   const { data, isPending } = useAuthSession();
@@ -29,25 +29,36 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [accountError, setAccountError] = useState('');
+  const [image, setImage] = useState<DraftImage | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [mode, setMode] = useState<Mode>('auto');
+  const [search, setSearch] = useState('');
+  const [action, setAction] = useState<ChatAction | null>(null);
+  const [localError, setLocalError] = useState('');
   const composer = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const imageTask = useRef(0);
+  const dragDepth = useRef(0);
   const historyKey = ['fsls-history', user?.id];
   const conversationKey = (id: string | null) => ['fsls-chat', user?.id, id];
 
   const history = useQuery({ queryKey: historyKey, queryFn: () => chatApi<ChatSummary[]>('/conversations'), enabled: !!user, retry: false });
   const thread = useQuery({ queryKey: conversationKey(active), queryFn: () => chatApi<Conversation>(`/conversations/${active}`), enabled: !!user && !!active, retry: false });
   const reply = useMutation({
-    mutationFn: (message: string) => chatApi<Conversation>('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: active, message }) }),
+    mutationFn: (outgoing: Outgoing) => chatApi<Conversation>('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: active, ...outgoing }) }),
     onSuccess: (conversation) => {
       queryClient.setQueryData(conversationKey(conversation.id), conversation);
       setActive(conversation.id);
       setDraft('');
+      setImage(null);
       void queryClient.invalidateQueries({ queryKey: historyKey });
     },
+    onError: () => { if (active) void queryClient.invalidateQueries({ queryKey: conversationKey(active) }); },
   });
   const messages = thread.data?.messages ?? [];
   const busy = reply.isPending;
+  const canSend = !!user && !busy && !processing && !!(draft.trim() || image) && (!active || !!thread.data);
   const showThread = !!active || busy;
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [active, thread.data, busy]);
@@ -55,85 +66,100 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   function openChat(id: string | null) {
     setSidebarOpen(false);
     if (busy) return;
+    imageTask.current++;
+    setProcessing(false);
     setActive(id);
     setDraft('');
+    setImage(null);
+    setLocalError('');
     reply.reset();
+  }
+
+  async function addImage(file: File) {
+    if (!user || busy) return;
+    const task = ++imageTask.current;
+    setProcessing(true);
+    setLocalError('');
+    reply.reset();
+    try {
+      const prepared = await prepareChatImage(file);
+      if (task === imageTask.current) setImage(prepared);
+    } catch (error) {
+      if (task === imageTask.current) setLocalError(error instanceof Error ? error.message : 'Could not add this image.');
+    } finally {
+      if (task === imageTask.current) setProcessing(false);
+    }
+  }
+
+  async function saveHistory(title: string) {
+    if (!action) return;
+    const { item, kind } = action;
+    if (kind === 'rename') {
+      const updated = await chatApi<ChatSummary>(`/conversations/${item.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) });
+      queryClient.setQueryData<ChatSummary[]>(historyKey, (items = []) => items.map((entry) => entry.id === updated.id ? updated : entry));
+      queryClient.setQueryData<Conversation>(conversationKey(item.id), (current) => current && { ...current, title: updated.title });
+    } else {
+      await chatApi(`/conversations/${item.id}`, { method: 'DELETE' });
+      if (active === item.id) openChat(null);
+      queryClient.removeQueries({ queryKey: conversationKey(item.id) });
+      queryClient.setQueryData<ChatSummary[]>(historyKey, (items = []) => items.filter((entry) => entry.id !== item.id));
+    }
+    void queryClient.invalidateQueries({ queryKey: historyKey });
   }
 
   async function signOut() {
     setSidebarOpen(false);
-    setAccountError('');
+    setLocalError('');
     try {
       const result = await authClient.signOut({});
       if (result.error) throw new Error();
       queryClient.removeQueries({ queryKey: historyKey });
       queryClient.removeQueries({ queryKey: ['fsls-chat', user?.id] });
     } catch {
-      setAccountError('Could not sign out. Please try again.');
+      setLocalError('Could not sign out. Please try again.');
     }
   }
 
-  function send(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault();
-    const message = draft.trim();
-    if (!message || !user || busy || (active && !thread.data)) return;
-    reply.mutate(message);
+  function send() {
+    if (!canSend) return;
+    setLocalError('');
+    reply.mutate({ message: draft.trim(), mode, image: image?.dataUrl.split(',')[1] });
   }
 
   const sidebarProps = {
-    user, loading: !!user && history.isPending, failed: history.isError, items: history.data ?? [], active,
+    user, loading: !!user && history.isPending, failed: history.isError, items: history.data ?? [], active, search, onSearch: setSearch, busy,
     newChat: () => openChat(null), select: openChat, retry: () => { void history.refetch(); }, signOut,
+    manage: (kind: ChatAction['kind'], item: ChatSummary) => { setSidebarOpen(false); setAction({ kind, item }); },
   };
 
   return (
-    <div style={palette} className="flex h-dvh overflow-hidden bg-[var(--paper)] font-sans text-[var(--ink)]">
-      <aside className="hidden w-[250px] shrink-0 border-r border-[var(--line)] md:block lg:w-[272px]"><ChatSidebar {...sidebarProps} /></aside>
+    <div className="fsls-theme flex h-dvh overflow-hidden bg-[var(--paper)] font-sans">
+      <aside className="hidden w-[242px] shrink-0 border-r border-[var(--line)] md:block lg:w-[266px]"><ChatSidebar {...sidebarProps} /></aside>
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-        <SheetContent side="left" className="w-[285px] border-[var(--line)] bg-[var(--sidebar-surface)] p-0 text-[var(--ink)]" style={palette}><SheetTitle className="sr-only">Conversations and account</SheetTitle><ChatSidebar {...sidebarProps} /></SheetContent>
+        <SheetContent side="left" className="fsls-theme w-[285px] border-[var(--line)] bg-[var(--sidebar-surface)] p-0"><SheetTitle className="sr-only">Conversations and account</SheetTitle><SheetDescription className="sr-only">Search and manage your chat history.</SheetDescription><ChatSidebar {...sidebarProps} /></SheetContent>
       </Sheet>
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-white px-4 sm:h-[67px] sm:px-7">
+      {action && <ChatManageDialog action={action} close={() => setAction(null)} save={saveHistory} />}
+      <main className="relative flex min-w-0 flex-1 flex-col" onDragEnter={(event) => { if (!event.dataTransfer.types.includes('Files')) return; event.preventDefault(); dragDepth.current++; if (user && !busy) setDragging(true); }} onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }} onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); }} onDrop={(event) => { if (!event.dataTransfer.files.length) return; event.preventDefault(); dragDepth.current = 0; setDragging(false); if (user && !busy) { if (event.dataTransfer.files.length === 1) void addImage(event.dataTransfer.files[0]); else { reply.reset(); setLocalError('Attach one image per message.'); } } }}>
+        <header className="flex h-[62px] shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--sidebar-surface)]/90 px-4 backdrop-blur-xl sm:h-[68px] sm:px-7">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Button variant="ghost" size="icon" className="size-9 rounded-xl text-[var(--runway)] hover:bg-[var(--ice)] md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open conversations"><Menu size={21} /></Button>
-            <span className="hidden rounded-lg bg-[var(--ice)] p-2 text-[var(--runway)] md:inline-flex"><MessageSquare size={17} /></span>
-            <div className="min-w-0"><p className="truncate text-sm font-bold">{thread.data?.title ?? 'FSLS AI Chat'}</p><p className="text-[11px] text-[var(--muted-ink)]">Aviation &amp; company questions</p></div>
+            <Button variant="ghost" size="icon" className="size-9 rounded-xl text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)] md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open conversations"><Menu size={21} /></Button>
+            <span className="hidden rounded-lg border border-cyan-300/20 bg-cyan-400/10 p-2 text-[var(--runway)] md:inline-flex"><MessageSquare size={17} /></span>
+            <div className="min-w-0"><p className="truncate text-sm font-bold">{thread.data?.title ?? 'FSLS AI Chat'}</p><p className="truncate text-[11px] text-[var(--muted-ink)]">Flight Sim Livery Studio</p></div>
           </div>
-          {user ? <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-semibold text-[var(--muted-ink)]"><ShieldCheck size={14} className="text-[var(--runway)]" /> Private chat</span> : !sessionLoading && <Button asChild variant="outline" className="h-9 shrink-0 rounded-xl border-[var(--line)] px-3.5 text-[var(--runway)] hover:bg-[var(--ice)]"><Link to="/auth/sign-in">Sign in</Link></Button>}
+          {user ? <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-[var(--runway)]"><ShieldCheck size={14} /> Private chat</span> : !sessionLoading && <Button asChild variant="outline" className="h-9 shrink-0 rounded-xl border-[var(--line)] bg-transparent px-3.5 text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)]"><Link to="/auth/sign-in">Sign in</Link></Button>}
         </header>
-
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {!showThread ? <div className="flex min-h-full items-center"><ChatWelcome choose={(prompt) => { setDraft(prompt); composer.current?.focus(); }} /></div> : <section className="mx-auto w-full max-w-[820px] space-y-6 px-4 py-7 sm:px-8 sm:py-10" aria-label="Conversation">
+          {!showThread ? <div className="flex min-h-full items-center"><ChatWelcome choose={(prompt) => { setDraft(prompt); composer.current?.focus(); }} /></div> : <section className="mx-auto w-full max-w-[860px] space-y-5 px-4 py-7 sm:px-8 sm:py-9" aria-label="Conversation">
             {active && thread.isPending && <p role="status" className="text-sm text-[var(--muted-ink)]">Loading conversation…</p>}
-            {thread.isError && <div role="alert" className="rounded-xl border border-[var(--line)] bg-white p-4 text-sm">Couldn’t load this conversation. <button onClick={() => { void thread.refetch(); }} className="font-bold text-[var(--runway)] hover:underline">Try again</button></div>}
-            {messages.map((message, index) => <ChatBubble key={index} message={message} />)}
-            {busy && <><ChatBubble message={{ role: 'user', content: reply.variables }} /><div role="status" className="flex items-center gap-2 pl-11 text-sm font-medium text-[var(--muted-ink)]"><LoaderCircle size={17} className="motion-safe:animate-spin text-[var(--runway)]" /> FSLS AI is thinking…</div></>}
+            {thread.isError && <div role="alert" className="fsls-glass rounded-xl p-4 text-sm">Couldn’t load this conversation. <button onClick={() => { void thread.refetch(); }} className="font-bold text-[var(--runway)] hover:underline">Try again</button></div>}
+            {messages.map((message, index) => <ChatBubble key={`${active}-${index}`} message={message} />)}
+            {busy && <><ChatBubble message={{ role: 'user', content: reply.variables.message }} draftImage={image?.dataUrl} /><div role="status" className="flex items-center gap-2 pl-11 text-sm font-medium text-[var(--muted-ink)]"><LoaderCircle size={17} className="motion-safe:animate-spin text-[var(--runway)]" /> FSLS AI is thinking…</div></>}
             <div ref={end} />
           </section>}
         </div>
-
-        <footer className="shrink-0 px-4 pb-3 pt-2 sm:px-8 sm:pb-4">
-          <div className="mx-auto w-full max-w-[730px]">
-            {(reply.error || accountError) && <p role="alert" className="mb-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{reply.error?.message ?? accountError}</p>}
-            <form onSubmit={send} className="flex items-end gap-2 rounded-[18px] border border-[var(--line)] bg-white p-2 shadow-[0_4px_18px_#16305a0c] focus-within:border-[#8eafea]">
-              <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Message FSLS AI…" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-24 min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-[10px] text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
-              {user ? <Button type="submit" size="icon" aria-label="Send message" disabled={!draft.trim() || busy || (!!active && !thread.data)} className="size-10 shrink-0 rounded-xl bg-[var(--runway)] text-white hover:bg-[var(--runway-hover)]"><ArrowUp size={20} /></Button> : !sessionLoading && <Button asChild className="h-10 shrink-0 gap-1.5 rounded-xl bg-[var(--runway)] px-2.5 text-xs text-white hover:bg-[var(--runway-hover)] sm:px-3.5"><Link to="/auth/sign-up"><LockKeyhole size={14} /> Sign up to chat</Link></Button>}
-            </form>
-            <p className="mx-auto mt-2.5 max-w-[620px] text-center text-[11px] leading-relaxed text-[var(--muted-ink)]">AI can make mistakes. Aircraft answers are general information, not flight or maintenance guidance.</p>
-          </div>
-        </footer>
+        <ChatComposer composer={composer} draft={draft} setDraft={setDraft} image={image} setFile={(file) => { void addImage(file); }} clearImage={() => setImage(null)} processing={processing} mode={mode} setMode={setMode} user={!!user} sessionLoading={sessionLoading} busy={busy} canSend={canSend} failed={reply.isError && !localError} error={localError || reply.error?.message} send={send} />
+        {dragging && <div className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-[26px] border-2 border-dashed border-cyan-300 bg-[#10243aeF] text-center text-[var(--runway)]"><div><ImagePlus className="mx-auto mb-3" size={34} /><p className="text-xl font-bold">Drop an image to attach it</p><p className="mt-1 text-sm text-[var(--muted-ink)]">JPG, PNG, or WebP</p></div></div>}
       </main>
     </div>
-  );
-}
-
-function ChatBubble({ message }: { message: Message }) {
-  const isUser = message.role === 'user';
-  return (
-    <article className={`flex gap-3 ${isUser ? 'justify-end' : 'items-start'}`} aria-label={isUser ? 'You' : 'FSLS AI'}>
-      {!isUser && <img src="/assets/fsls-mark.svg" alt="" className="mt-1 size-8 shrink-0" />}
-      <div className={`min-w-0 max-w-[88%] break-words rounded-[18px] px-4 py-3 text-sm leading-relaxed sm:max-w-[82%] sm:text-[15px] ${isUser ? 'whitespace-pre-wrap rounded-br-md bg-[var(--runway)] text-white' : 'rounded-tl-md border border-[var(--line)] bg-white'}`}>
-        {isUser ? message.content : <ChatReply content={message.content} />}
-      </div>
-    </article>
   );
 }

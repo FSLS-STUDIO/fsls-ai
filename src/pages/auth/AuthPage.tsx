@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, LockKeyhole, MailCheck } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { FslsBrand } from '@/components/FslsBrand';
 import { Button } from '@/components/ui/button';
+import '@/components/fsls.css';
 import { Input } from '@/components/ui/input';
 import { authClient, useAuthSession } from '@/lib/auth-client';
 
@@ -74,29 +76,29 @@ function AccountForm({ mode }: { mode: string }) {
     }
   }
 
-  const inputStyle = 'h-12 rounded-xl border-[#dbe2eb] bg-[#fafbfd] px-4 text-[#142443] focus-visible:ring-[#2459c4]';
+  const inputStyle = 'h-12 rounded-xl border-[var(--line)] bg-[var(--paper)] px-4 text-[var(--ink)] focus-visible:ring-[var(--runway)]';
   return (
-    <main className="min-h-dvh bg-[#faf9f6] px-5 py-7 font-sans text-[#142443] sm:px-10">
-      <Link to="/" className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-[#2459c4] hover:underline"><ArrowLeft size={17} /> Back to chat</Link>
-      <div className="mx-auto mt-10 grid max-w-[820px] overflow-hidden rounded-[28px] border border-[#dfe5ee] bg-white shadow-[0_18px_55px_rgba(30,54,88,.08)] md:mt-16 md:grid-cols-[0.8fr_1fr]">
-        <div className="hidden flex-col justify-center border-r border-[#dfe5ee] bg-[#faf9f6] p-8 md:flex">
-          <img src="/assets/hangar.png" alt="A propeller aircraft outside a hangar" className="w-full rounded-2xl mix-blend-multiply" />
-          <p className="mt-4 text-center text-sm font-medium text-[#52627b]">Your next conversation is ready for takeoff.</p>
+    <main className="fsls-theme min-h-dvh bg-[var(--paper)] px-5 py-7 font-sans sm:px-10">
+      <Link to="/" className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-[var(--runway)] hover:underline"><ArrowLeft size={17} /> Back to chat</Link>
+      <div className="mx-auto mt-10 grid max-w-[820px] overflow-hidden rounded-[28px] fsls-glass shadow-[0_18px_55px_#0007] md:mt-16 md:grid-cols-[0.8fr_1fr]">
+        <div className="fsls-grid hidden flex-col items-center justify-center border-r border-[var(--line)] bg-[var(--sidebar-surface)] p-8 md:flex">
+          <FslsBrand className="w-full max-w-[230px]" />
+          <p className="mt-4 text-center text-sm font-medium text-[var(--muted-ink)]">Your Flight Sim Livery Studio assistant.</p>
         </div>
         <section className="p-7 sm:p-10" aria-labelledby="account-title">
-          <div className="mb-6 flex items-center gap-2.5 font-bold"><img src="/assets/fsls-mark.svg" alt="" className="size-9" /> FSLS AI</div>
-          <div className="mb-3 inline-flex rounded-xl bg-[#eaf1ff] p-2.5 text-[#2459c4]">{verifying ? <MailCheck size={20} /> : <LockKeyhole size={20} />}</div>
+          <div className="mb-6 flex items-center gap-2.5 font-bold"><FslsBrand mark className="size-9" /> FSLS AI</div>
+          <div className="mb-3 inline-flex rounded-xl bg-cyan-400/10 p-2.5 text-[var(--runway)]">{verifying ? <MailCheck size={20} /> : <LockKeyhole size={20} />}</div>
           <h1 id="account-title" className="text-3xl font-bold tracking-tight">{verifying ? 'Verify your email' : signingUp ? 'Create your account' : 'Welcome back'}</h1>
-          <p className="mt-2 break-words text-sm leading-6 text-[#52627b]">{verifying ? <>Enter the code sent to <strong>{email}</strong>.</> : 'Sign in to chat with FSLS AI and find your conversations on any device.'}</p>
+          <p className="mt-2 break-words text-sm leading-6 text-[var(--muted-ink)]">{verifying ? <>Enter the code sent to <strong>{email}</strong>.</> : 'Sign in to chat with FSLS AI and find your conversations on any device.'}</p>
           <form className="mt-6 space-y-4" onSubmit={submit}>
             {signingUp && <label className="block space-y-1.5 text-sm font-semibold"><span>Name</span><Input className={inputStyle} name="name" autoComplete="name" maxLength={100} required /></label>}
             {!verifying && <><label className="block space-y-1.5 text-sm font-semibold"><span>Email address</span><Input className={inputStyle} type="email" name="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label><label className="block space-y-1.5 text-sm font-semibold"><span>Password</span><Input className={inputStyle} type="password" name="password" autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? 8 : undefined} maxLength={128} required /></label></>}
             {verifying && <label className="block space-y-1.5 text-sm font-semibold"><span>Verification code</span><Input className={inputStyle} name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>}
-            {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-            {(notice || params.get('verified') === '1') && <p role="status" className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">{notice || 'Email verified. You can now sign in.'}</p>}
-            <Button className="h-12 w-full gap-2 rounded-xl bg-[#2459c4] text-white hover:bg-[#19489f]" disabled={busy}>{busy ? 'Please wait…' : verifying ? 'Verify email' : signingUp ? 'Create account' : 'Sign in'} {!busy && <ArrowRight size={16} />}</Button>
+            {error && <p role="alert" className="rounded-xl bg-rose-400/10 px-3 py-2 text-sm text-rose-200">{error}</p>}
+            {(notice || params.get('verified') === '1') && <p role="status" className="rounded-xl bg-cyan-400/10 px-3 py-2 text-sm text-cyan-200">{notice || 'Email verified. You can now sign in.'}</p>}
+            <Button className="h-12 w-full gap-2 rounded-xl bg-[var(--runway)] font-bold text-[#082233] hover:bg-[var(--runway-hover)]" disabled={busy}>{busy ? 'Please wait…' : verifying ? 'Verify email' : signingUp ? 'Create account' : 'Sign in'} {!busy && <ArrowRight size={16} />}</Button>
           </form>
-          {verifying ? <button type="button" className="mt-5 text-sm font-semibold text-[#2459c4] hover:underline disabled:opacity-60" onClick={resend} disabled={busy}>Resend verification code</button> : <p className="mt-5 text-sm text-[#52627b]">{signingUp ? 'Already have an account? ' : 'New to FSLS AI? '}<Link className="font-semibold text-[#2459c4] hover:underline" to={signingUp ? '/auth/sign-in' : '/auth/sign-up'}>{signingUp ? 'Sign in' : 'Create an account'}</Link></p>}
+          {verifying ? <button type="button" className="mt-5 text-sm font-semibold text-[var(--runway)] hover:underline disabled:opacity-60" onClick={resend} disabled={busy}>Resend verification code</button> : <p className="mt-5 text-sm text-[var(--muted-ink)]">{signingUp ? 'Already have an account? ' : 'New to FSLS AI? '}<Link className="font-semibold text-[var(--runway)] hover:underline" to={signingUp ? '/auth/sign-in' : '/auth/sign-up'}>{signingUp ? 'Sign in' : 'Create an account'}</Link></p>}
         </section>
       </div>
     </main>

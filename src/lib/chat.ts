@@ -1,4 +1,8 @@
-export type Message = { role: 'user' | 'assistant'; content: string };
+export const levels = ['low', 'medium', 'high'] as const;
+export const modes = ['auto', ...levels] as const;
+export type Level = typeof levels[number];
+export type Mode = typeof modes[number];
+export type Message = { role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level };
 export type ChatSummary = { id: string; title: string; updatedAt: string };
 export type Conversation = ChatSummary & { messages: Message[] };
 

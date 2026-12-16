@@ -1,16 +1,28 @@
+import { randomUUID } from 'node:crypto';
 import { defineHandler } from 'nitro';
 import { assertBodySize, createError, readValidatedBody } from 'nitro/h3';
 import { z } from 'zod';
-import type { Conversation, Message } from '../../../src/lib/chat';
+import { modes, type Conversation, type Message } from '../../../src/lib/chat';
 import { sql } from '../../utils/db';
+import { chooseLevel } from '../../utils/model';
 import { askOpenAI, openAIKey } from '../../utils/openai';
 
-const request = z.object({ id: z.string().uuid().nullish(), message: z.string().trim().min(1).max(4000) });
+const request = z.object({
+  id: z.string().uuid().nullish(),
+  message: z.string().trim().max(4000),
+  mode: z.enum(modes).default('auto'),
+  image: z.string().max(1_333_336).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
+}).refine(({ message, image }) => !!message || !!image);
 
 export default defineHandler(async (event) => {
-  assertBodySize(event, 25000);
-  const { id, message } = await readValidatedBody(event, (body) => request.parse(body));
+  assertBodySize(event, 1_360_000);
+  const { id, message, mode, image } = await readValidatedBody(event, (body) => request.parse(body));
   const owner: string = event.context.userId;
+  const bytes = image ? Buffer.from(image, 'base64') : null;
+  if (bytes && (bytes.length < 4 || bytes.length > 1_000_000 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217)) {
+    throw createError({ statusCode: 400, statusMessage: 'Choose a valid image under 1 MB after compression.' });
+  }
+
   let previous: Message[] = [];
   if (id) {
     const [conversation] = await sql`SELECT messages FROM public.fsls_conversations WHERE id = ${id} AND owner_id = ${owner}`;
@@ -33,25 +45,31 @@ export default defineHandler(async (event) => {
   `;
   if (!allowance.length) throw createError({ statusCode: 429, statusMessage: 'Please pause between messages. If you have reached the daily limit, try again tomorrow (UTC).' });
 
-  const input: Message[] = [...previous, { role: 'user', content: message }];
-  const answer = await askOpenAI(key, input);
-  const messages = JSON.stringify([...input, { role: 'assistant', content: answer }]);
-  if (id) {
-    const [saved] = await sql`
-      UPDATE public.fsls_conversations SET messages = ${messages}::jsonb, updated_at = now()
-      WHERE id = ${id} AND owner_id = ${owner} AND messages = ${JSON.stringify(previous)}::jsonb
-      RETURNING id, title, messages, updated_at AS "updatedAt"
-    `;
-    if (!saved) throw createError({ statusCode: 409, statusMessage: 'This conversation changed on another device. Reopen it before sending again.' });
-    return saved as Conversation;
+  const imageId = image ? randomUUID() : null;
+  const userMessage: Message = { role: 'user', content: message, ...(imageId && { imageId }) };
+  let modelImage = image;
+  if (!modelImage && id && /\b(image|photo|picture|screenshot|livery|shown|look[s]?)\b/i.test(message)) {
+    const lastImageId = previous.findLast((entry) => entry.imageId)?.imageId;
+    if (lastImageId) {
+      const [stored] = await sql`SELECT encode(i.image, 'base64') AS data FROM public.fsls_chat_images i JOIN public.fsls_conversations c ON c.id = i.conversation_id WHERE i.id = ${lastImageId} AND c.id = ${id} AND c.owner_id = ${owner}`;
+      modelImage = stored?.data?.replace(/\s/g, '');
+    }
   }
-
-  const heading = message.replace(/\s+/g, ' ');
-  const characters = Array.from(heading);
-  const title = characters.length > 48 ? `${characters.slice(0, 47).join('')}…` : heading;
+  const level = chooseLevel(mode, message, !!modelImage);
+  const input = [...previous, userMessage];
+  const answer = await askOpenAI(key, input, level, modelImage);
+  const messages = JSON.stringify([...input, { role: 'assistant', content: answer, level }]);
+  const heading = Array.from(message.replace(/\s+/g, ' ') || 'Image discussion');
+  const title = heading.length > 48 ? `${heading.slice(0, 47).join('')}…` : heading.join('');
+  const save = id
+    ? sql`UPDATE public.fsls_conversations SET messages = ${messages}::jsonb, updated_at = now() WHERE id = ${id} AND owner_id = ${owner} AND messages = ${JSON.stringify(previous)}::jsonb RETURNING id, title, messages, updated_at`
+    : sql`INSERT INTO public.fsls_conversations (owner_id, title, messages) VALUES (${owner}, ${title}, ${messages}::jsonb) RETURNING id, title, messages, updated_at`;
   const [saved] = await sql`
-    INSERT INTO public.fsls_conversations (owner_id, title, messages) VALUES (${owner}, ${title}, ${messages}::jsonb)
-    RETURNING id, title, messages, updated_at AS "updatedAt"
+    WITH saved AS (${save}), stored_image AS (
+      INSERT INTO public.fsls_chat_images (id, conversation_id, image)
+      SELECT ${imageId}::uuid, saved.id, decode(${image ?? null}::text, 'base64') FROM saved WHERE ${imageId}::uuid IS NOT NULL
+    ) SELECT id, title, messages, updated_at AS "updatedAt" FROM saved
   `;
+  if (!saved) throw createError({ statusCode: 409, statusMessage: 'This conversation changed on another device. Start a new chat or try sending again.' });
   return saved as Conversation;
 });

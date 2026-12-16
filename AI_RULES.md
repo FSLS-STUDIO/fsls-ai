@@ -18,6 +18,11 @@ Available packages and libraries:
 - You have ALL the necessary Radix UI components installed.
 - Use prebuilt components from the shadcn/ui library after importing them. Note that these files shouldn't be edited, so make new components if you need to change them.
 
+## FSLS Branding
+
+- FSLS is Flight Sim Livery Studio. Use the owner-supplied logo at `public/assets/fsls-brand.png` via `FslsBrand` rather than substituting a generic mark.
+- Keep new customer-facing surfaces aligned with the FSLS deep navy glass theme and cyan accent in `src/components/fsls.css`.
+
 <!-- nitro:start -->
 
 ## Nitro Server Layer
