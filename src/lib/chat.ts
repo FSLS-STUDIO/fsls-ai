@@ -2,7 +2,9 @@ export const levels = ['low', 'medium', 'high'] as const;
 export const modes = ['auto', ...levels] as const;
 export type Level = typeof levels[number];
 export type Mode = typeof modes[number];
-export type Message = { role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level };
+export type RichCard = { kind: 'highlights' | 'comparison' | 'references'; title: string; rows: { label: string; value: string }[] };
+export type PhotoEmbed = { caption: string; thumbnail: string; source: string; credit: string; license: string; licenseUrl?: string };
+export type Message = { role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level; cards?: RichCard[]; photos?: PhotoEmbed[] };
 export type ChatSummary = { id: string; title: string; updatedAt: string };
 export type Conversation = ChatSummary & { messages: Message[] };
 

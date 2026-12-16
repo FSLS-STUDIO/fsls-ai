@@ -15,29 +15,8 @@
 }
 
 .fsls-brand {
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
-  aspect-ratio: 1 / 1;
-  flex-shrink: 0;
-}
-
-.fsls-brand img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 260%;
-  max-width: none;
-  transform: translate(-50%, -50%);
   mix-blend-mode: screen;
   pointer-events: none;
-}
-
-.fsls-brand-mark img {
-  top: 59%;
-  width: 280%;
-  transform: translate(-50%, -43%);
-  clip-path: inset(17% 32% 46% 32%);
 }
 
 .fsls-glass {

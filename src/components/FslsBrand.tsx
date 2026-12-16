@@ -1,7 +1,3 @@
-export function FslsBrand({ mark = false, className = '' }: { mark?: boolean; className?: string }) {
-  return (
-    <span className={`fsls-brand ${mark ? 'fsls-brand-mark' : ''} ${className}`} aria-hidden="true">
-      <img src="/assets/fsls-brand.png" alt="" draggable={false} />
-    </span>
-  );
+export function FslsBrand({ className = '' }: { className?: string }) {
+  return <img src="/assets/fsls-emblem.svg" alt="" draggable={false} className={`fsls-brand aspect-square shrink-0 object-contain ${className}`} />;
 }

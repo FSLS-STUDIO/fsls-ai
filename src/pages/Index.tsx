@@ -7,7 +7,6 @@ import { ChatComposer } from '@/components/ChatComposer';
 import { ChatManageDialog, type ChatAction } from '@/components/ChatManageDialog';
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ChatWelcome } from '@/components/ChatWelcome';
-import { FslsBrand } from '@/components/FslsBrand';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { authClient, useAuthSession } from '@/lib/auth-client';
@@ -144,7 +143,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
           <div className="flex min-w-0 items-center gap-2.5">
             <Button variant="ghost" size="icon" className="size-9 rounded-xl text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)] md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open conversations"><Menu size={21} /></Button>
             <span className="hidden rounded-lg border border-cyan-300/20 bg-cyan-400/10 p-2 text-[var(--runway)] md:inline-flex"><MessageSquare size={17} /></span>
-            <div className="min-w-0"><p className="truncate text-sm font-bold">{thread.data?.title ?? 'FSLS AI Chat'}</p><p className="truncate text-[11px] text-[var(--muted-ink)]">Flight Sim Livery Studio</p></div>
+            <div className="min-w-0"><p className="truncate text-sm font-bold">{thread.data?.title ?? 'FSLS AI Chat'}</p><p className="truncate text-[11px] text-[var(--muted-ink)]">Flight Sim Live Intelligence Studio</p></div>
           </div>
           {user ? <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-[var(--runway)]"><ShieldCheck size={14} /> Private chat</span> : !sessionLoading && <Button asChild variant="outline" className="h-9 shrink-0 rounded-xl border-[var(--line)] bg-transparent px-3.5 text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)]"><Link to="/auth/sign-in">Sign in</Link></Button>}
         </header>

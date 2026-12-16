@@ -1,9 +1,9 @@
-import { ArrowUpRight, Building2, ImagePlus, Plane, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Building2, GalleryHorizontalEnd, ImagePlus, Sparkles } from 'lucide-react';
 import { FslsBrand } from './FslsBrand';
 
 const starters = [
-  { label: 'About FSLS', note: 'Get to know the studio', prompt: 'What can you tell me about Flight Sim Livery Studio?', icon: Building2 },
-  { label: 'Aircraft questions', note: 'Explore aircraft and flight sim', prompt: 'How do propeller aircraft differ from jets?', icon: Plane },
+  { label: 'About FSLS', note: 'Get to know the studio', prompt: 'What can you tell me about Flight Sim Live Intelligence Studio?', icon: Building2 },
+  { label: 'Find aircraft photos', note: 'Browse credited reference photos', prompt: 'Show me photos of the Boeing 747-400 and explain what makes it distinctive.', icon: GalleryHorizontalEnd },
   { label: 'Review a livery', note: 'Get feedback on your design', prompt: 'Can you review my livery and suggest ways to improve it?', icon: ImagePlus },
 ];
 
@@ -19,9 +19,9 @@ export function ChatWelcome({ choose }: { choose: (prompt: string) => void }) {
           <FslsBrand className="size-32" />
         </div>
         <div className="sm:max-w-[62%]">
-          <p className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.18em] text-[var(--runway)]"><span className="flex sm:hidden"><FslsBrand mark className="size-5" /></span><Sparkles size={13} className="hidden sm:block" /> Flight Sim Livery Studio</p>
+          <p className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.18em] text-[var(--runway)]"><span className="flex sm:hidden"><FslsBrand className="size-5" /></span><Sparkles size={13} className="hidden sm:block" /> Flight Sim Live Intelligence Studio</p>
           <h1 id="welcome-title" className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-[-.055em] sm:text-[49px]">Welcome to <span className="text-[var(--runway)]">FSLS AI.</span></h1>
-          <p className="mt-3 max-w-[360px] text-sm leading-relaxed text-[var(--muted-ink)] sm:text-base">Ask about FSLS or aircraft, or share a livery screenshot for feedback.</p>
+          <p className="mt-3 max-w-[360px] text-sm leading-relaxed text-[var(--muted-ink)] sm:text-base">Explore aviation, find credited aircraft photos, or share a sim screenshot for feedback.</p>
         </div>
       </div>
       <p className="mb-2.5 mt-5 px-1 text-[10px] font-bold uppercase tracking-[.18em] text-[var(--muted-ink)] sm:mt-6">Try asking</p>

@@ -83,10 +83,10 @@ function AccountForm({ mode }: { mode: string }) {
       <div className="mx-auto mt-10 grid max-w-[820px] overflow-hidden rounded-[28px] fsls-glass shadow-[0_18px_55px_#0007] md:mt-16 md:grid-cols-[0.8fr_1fr]">
         <div className="fsls-grid hidden flex-col items-center justify-center border-r border-[var(--line)] bg-[var(--sidebar-surface)] p-8 md:flex">
           <FslsBrand className="w-full max-w-[230px]" />
-          <p className="mt-4 text-center text-sm font-medium text-[var(--muted-ink)]">Your Flight Sim Livery Studio assistant.</p>
+          <p className="mt-4 text-center text-sm font-medium text-[var(--muted-ink)]">Your Flight Sim Live Intelligence Studio assistant.</p>
         </div>
         <section className="p-7 sm:p-10" aria-labelledby="account-title">
-          <div className="mb-6 flex items-center gap-2.5 font-bold"><FslsBrand mark className="size-9" /> FSLS AI</div>
+          <div className="mb-6 flex items-center gap-2.5 font-bold"><FslsBrand className="size-9" /> FSLS AI</div>
           <div className="mb-3 inline-flex rounded-xl bg-cyan-400/10 p-2.5 text-[var(--runway)]">{verifying ? <MailCheck size={20} /> : <LockKeyhole size={20} />}</div>
           <h1 id="account-title" className="text-3xl font-bold tracking-tight">{verifying ? 'Verify your email' : signingUp ? 'Create your account' : 'Welcome back'}</h1>
           <p className="mt-2 break-words text-sm leading-6 text-[var(--muted-ink)]">{verifying ? <>Enter the code sent to <strong>{email}</strong>.</> : 'Sign in to chat with FSLS AI and find your conversations on any device.'}</p>

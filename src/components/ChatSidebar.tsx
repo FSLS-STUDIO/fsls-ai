@@ -26,8 +26,8 @@ export function ChatSidebar({ user, loading, failed, items, active, busy, search
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--sidebar-surface)] px-4 pb-4 pt-5 text-[var(--ink)]">
       <div className="mb-7 flex items-center gap-3 px-1">
-        <span className="grid size-11 place-items-center rounded-xl border border-cyan-300/20 bg-[#101e33]"><FslsBrand mark className="size-9" /></span>
-        <span><span className="block text-lg font-extrabold leading-6 tracking-tight">FSLS <span className="text-[var(--runway)]">AI</span></span><span className="block text-[9px] font-bold uppercase tracking-[.12em] text-[var(--muted-ink)]">Flight Sim Livery Studio</span></span>
+        <span className="grid size-11 place-items-center rounded-xl border border-cyan-300/20 bg-[#101e33]"><FslsBrand className="size-9" /></span>
+        <span><span className="block text-lg font-extrabold leading-6 tracking-tight">FSLS <span className="text-[var(--runway)]">AI</span></span><span className="block text-[9px] font-bold uppercase tracking-[.12em] text-[var(--muted-ink)]">Flight Sim Live Intelligence Studio</span></span>
       </div>
       <Button onClick={newChat} disabled={busy} className="h-11 w-full justify-start gap-2.5 rounded-xl border border-cyan-300/25 bg-cyan-400/10 px-3.5 font-semibold text-[var(--runway)] hover:bg-cyan-400/20"><Plus size={18} /> New conversation</Button>
       {user && <label className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 text-[var(--muted-ink)] focus-within:border-cyan-400/60"><Search size={15} className="shrink-0" /><input type="search" aria-label="Search conversations" placeholder="Search chats…" value={search} onChange={(event) => onSearch(event.target.value)} className="h-9 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted-ink)]" /></label>}

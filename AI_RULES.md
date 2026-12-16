@@ -20,7 +20,7 @@ Available packages and libraries:
 
 ## FSLS Branding
 
-- FSLS is Flight Sim Livery Studio. Use the owner-supplied logo at `public/assets/fsls-brand.png` via `FslsBrand` rather than substituting a generic mark.
+- FSLS is Flight Sim Live Intelligence Studio. Use the owner-supplied cropped FS emblem at `public/assets/fsls-emblem.svg` via `FslsBrand` rather than substituting a generic mark.
 - Keep new customer-facing surfaces aligned with the FSLS deep navy glass theme and cyan accent in `src/components/fsls.css`.
 
 <!-- nitro:start -->
