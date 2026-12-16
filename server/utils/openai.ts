@@ -2,8 +2,13 @@ import { createError } from 'nitro/h3';
 import type { Message } from '../../src/lib/chat';
 
 export function openAIKey() {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) throw createError({ statusCode: 503, data: { detail: 'FSLS AI has not been configured to reply yet. Please try again later.' } });
+  const key = process.env.OPENAI_API_KEY?.trim() || process.env.OPEN_API_KEY?.trim();
+  if (!key) {
+    const detail = import.meta.dev
+      ? 'No OpenAI key was found. Add OPENAI_API_KEY to the local environment variables and restart the preview.'
+      : 'FSLS AI has not been configured to reply yet. Please try again later.';
+    throw createError({ statusCode: 503, data: { detail } });
+  }
   return key;
 }
 
