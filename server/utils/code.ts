@@ -1,3 +1,4 @@
+import { recentContext } from './model';
 import { createError } from 'nitro/h3';
 import { z } from 'zod';
 import type { Message, Provider, Mode } from '../../src/lib/chat';
@@ -31,7 +32,7 @@ export async function codeReply(keys: {openai?: string; gemini?: string}, provid
     files = [{ ...files[0], source: edited }, ...files.slice(1)];
   }
   const prompt = JSON.stringify({
-    conversation: input.slice(-8).map(m => ({ role: m.role, text: m.content })),
+    conversation: recentContext(input, 31),
     files,
   });
   const tokens = mode === 'low' ? 4096 : mode === 'high' ? 24000 : 14000;
@@ -68,4 +69,3 @@ export async function codeReply(keys: {openai?: string; gemini?: string}, provid
     throw createError({ statusCode: 502, data: { detail: 'Code generation failed. Try a smaller request, a higher level or another provider.' } });
   }
 }
-

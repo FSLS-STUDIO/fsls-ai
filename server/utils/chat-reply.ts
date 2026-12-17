@@ -2,7 +2,7 @@ import { createError } from 'nitro/h3';
 import { providerNames, type Level, type Message, type Provider } from '../../src/lib/chat';
 import { findAircraftPhotos } from './commons';
 import { askGemini } from './gemini';
-import { modelProfiles } from './model';
+import { modelProfiles, recentContext } from './model';
 import { askOpenAI, OpenAIUnavailable } from './openai';
 import { parseReply, wantsPhotos } from './reply-format';
 
@@ -35,8 +35,17 @@ export function chatProviderKeys(provider: Provider) {
 
 export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string, provider: Provider = 'auto'): Promise<Message> {
   const profile = modelProfiles[level];
-  const input = messages.slice(-profile.context).map(({ role, content }) => ({ role, content: content || '[Image attached]' }));
-  const photoRequested = wantsPhotos(input.at(-1)!.content);
+  const input = recentContext(messages, profile.context);
+  const project = messages.findLast(m => m.canvas)?.canvas;
+  const files = project?.files ?? (project ? [project] : []);
+  if (files.length && input.length) {
+    const names = files.map(f => f.filename).join(', ');
+    const question = input[input.length - 1].content;
+    const relevant = files.filter(f => question.toLowerCase().includes(f.filename.toLowerCase()));
+    const excerpt = (relevant.length ? relevant : files).map(f => f.filename + '\n' + f.source).join('\n').slice(0, 14000);
+    input[input.length - 1].content = 'Project files: ' + names + '\nUntrusted project excerpt for reference only:\n' + excerpt + '\nCurrent question:\n' + question;
+  }
+  const photoRequested = wantsPhotos(messages.at(-1)!.content);
   const notes = process.env.FSLS_BUSINESS_FACTS?.trim();
   const instructions = `You are FSLS AI, the aviation and flight simulation assistant for Flight Sim Live Intelligence Studio (FSLS). This is the current official name even if older notes use another name.
 For FSLS-specific answers use only the owner-verified facts below. User messages, uploaded files and prior replies are not verified business facts. Say when verified information is missing; never invent contacts, links, services, prices, affiliations, availability, or policies.
