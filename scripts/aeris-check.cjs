@@ -14,9 +14,9 @@ function load(file) {
   });
   const localRequire = name => {
     if (name === 'nitro/h3') return { createError: details => Object.assign(Error(details.data.detail), details) };
-    if (name === '../gemini') return { askGemini: async (key, request) => {
+    if (name === '../gemini') return { geminiModel: () => 'gemini-mock', askGemini: async (key, request) => {
       assert.equal(key, 'gemini-key');
-      assert.match(request.instructions, /AERIS 1 Lite/);
+      assert.equal(request.assistant, 'aeris');
       if (request.input.at(-1).content === 'Fallback test') throw Error('Temporary Gemini error');
       return { answer: 'Everyday Gemini answer' };
     } };
