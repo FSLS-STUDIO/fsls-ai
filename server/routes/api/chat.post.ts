@@ -7,12 +7,14 @@ import { sql } from '../../utils/db';
 import { chooseLevel } from '../../utils/model';
 import { chatProviderKeys, generateReply } from '../../utils/chat-reply';
 
+import { codeReply } from '../../utils/code';
 import { runChatTool } from '../../utils/chat-tools';
 
 const request = z.object({
   id: z.string().uuid().nullish(),
   message: z.string().trim().max(4000),
-  tool: z.enum(['chat', 'web', 'image']).default('chat'),
+  tool: z.enum(['chat', 'web', 'image', 'code']).default('chat'),
+  edited: z.string().max(80000).optional(),
   mode: z.enum(modes).default('auto'),
   provider: z.enum(providers).default('auto'),
   image: z.string().max(1_333_336).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
@@ -20,7 +22,7 @@ const request = z.object({
 
 export default defineHandler(async (event) => {
   assertBodySize(event, 1_360_000);
-  const { id, message, mode, provider, tool, image } = await readValidatedBody(event, (body) => request.parse(body));
+  const { id, message, mode, provider, tool, image, edited } = await readValidatedBody(event, (body) => request.parse(body));
   if (tool !== 'chat' && (!message.trim() || image)) throw createError({ statusCode: 400, statusMessage: 'This mode requires a text prompt.' });
   const owner: string = event.context.userId;
   const bytes = image ? Buffer.from(image, 'base64') : null;
@@ -62,8 +64,10 @@ export default defineHandler(async (event) => {
   }
   const level = chooseLevel(mode, message, !!modelImage);
   const input = [...previous, userMessage];
-  const result = tool === 'chat' ? undefined : await runChatTool(tool, provider, keys, message);
-  const answer = result?.answer ?? await generateReply(keys, input, level, modelImage, provider);
+  const result = tool === 'web' || tool === 'image' ? await runChatTool(tool, provider, keys, message) : undefined;
+  const answer = tool === 'code'
+    ? await codeReply(keys, provider, mode, input, edited)
+    : result?.answer ?? await generateReply(keys, input, level, modelImage, provider);
   if (result?.image) answer.imageId = randomUUID();
   const storedImageId = imageId || answer.imageId || null;
   const storedBytes = image || result?.image || null;
