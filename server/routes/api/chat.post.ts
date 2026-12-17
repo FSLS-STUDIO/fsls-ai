@@ -39,10 +39,10 @@ export default defineHandler(async (event) => {
   }
   if (previous.length >= 200) throw createError({ statusCode: 409, statusMessage: 'This chat is full. Start a new conversation to continue.' });
   const aeris = provider === 'aeris';
-  if (aeris && (tool !== 'chat' || image)) {
-    throw createError({ statusCode: 400, statusMessage: 'FSLS AERIS currently supports text in Chat mode.' });
+  if (aeris && ((tool !== 'chat' && tool !== 'web') || image)) {
+    throw createError({ statusCode: 400, statusMessage: 'FSLS AERIS currently supports text in Chat and Web search.' });
   }
-  const keys = aeris ? {} : chatProviderKeys(provider);
+  const keys = chatProviderKeys(provider);
   const day = new Date().toISOString().slice(0, 10);
   const allowance = await sql`
     INSERT INTO public.fsls_chat_usage AS usage (owner_id, usage_day, requests, last_request)
@@ -69,8 +69,8 @@ export default defineHandler(async (event) => {
   }
   const level = chooseLevel(mode, message, !!modelImage);
   const input = [...previous, userMessage];
-  const result = tool === 'web' || tool === 'image' ? await runChatTool(tool, provider, keys, message) : undefined;
-  const answer = aeris ? await aerisReply(input, level) : tool === 'code'
+  const result = !aeris && (tool === 'web' || tool === 'image') ? await runChatTool(tool, provider, keys, message) : undefined;
+  const answer = aeris ? await aerisReply(input, level, keys, tool === 'web') : tool === 'code'
     ? await codeReply(keys, provider, mode, input, edited)
     : result?.answer ?? await generateReply(keys, input, level, modelImage, provider);
   if (result?.image) answer.imageId = randomUUID();
