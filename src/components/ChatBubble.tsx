@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Code2, Copy } from 'lucide-react';
-import { providerNames, type Message } from '@/lib/chat';
+import { isResearchAssistant, providerNames, type Message } from '@/lib/chat';
 import { CodeCanvas } from './CodeCanvas';
 import { ChatReply } from './ChatReply';
 import { ChatEmbeds } from './ChatEmbeds';
@@ -11,7 +11,7 @@ export function ChatBubble({ message, draftImage, onEdit, busy }: { onEdit?: (so
   const hasEmbeds = !!(message.cards?.length || message.photos?.length);
   const isUser = message.role === 'user';
   const forge = message.provider === 'forge';
-  const specialized = forge || message.provider === 'aeris';
+  const specialized = forge || (!!message.provider && isResearchAssistant(message.provider));
   const image = draftImage ?? (message.imageId ? `/api/images/${message.imageId}` : undefined);
 
   async function copy() {

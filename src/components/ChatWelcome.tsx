@@ -5,7 +5,7 @@ const starters = [
   { label: 'Build software', note: 'Design, preview and export a project', prompt: 'Build a responsive airport departure board with filters, sample data and a clock.', icon: Code2, mode: 'code' },
   { label: 'Search the web', note: 'Find current answers with sources', prompt: 'Find recent flight simulator releases and link the official announcements.', icon: Globe, mode: 'web' },
   { label: 'Generate an image', note: 'Turn a description into artwork', prompt: 'A cinematic illustration of a vintage seaplane on a misty alpine lake at dawn', icon: Palette, mode: 'image' },
-  { label: 'About FSLS', note: 'Get to know the studio', prompt: 'What can you tell me about Flight Sim Live Intelligence Studio?', mode: 'chat', icon: Building2 },
+  { label: 'About FSLS', note: 'Get to know the studio', prompt: 'What can you tell me about Flight Simulation Live Intelligence Studio?', mode: 'chat', icon: Building2 },
   { label: 'Find aircraft photos', note: 'Browse credited reference photos', prompt: 'Show me photos of the Boeing 747-400 and explain what makes it distinctive.', mode: 'chat', icon: GalleryHorizontalEnd },
   { label: 'Review a livery', note: 'Get feedback on your design', prompt: 'Can you review my livery and suggest ways to improve it?', mode: 'chat', icon: ImagePlus },
 ] as const;

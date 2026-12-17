@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { DraftImage } from '@/lib/chat-image';
-import type { Mode, Provider } from '@/lib/chat';
+import { isResearchAssistant, researchAssistants, providerNames, type Mode, type Provider } from '@/lib/chat';
 
 const descriptions: Record<Mode, string> = {
   auto: 'Picks a level based on your question', low: 'Fast and efficient', medium: 'Balanced speed and detail', high: 'More depth for complex questions',
@@ -37,7 +37,7 @@ type Props = {
 export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, tool, setTool, mode, setMode, provider, setProvider, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
   useEffect(() => {
     if (provider === 'forge' && ((tool !== 'chat' && tool !== 'code') || image)) setProvider('auto');
-    if (provider === 'aeris' && ((tool !== 'chat' && tool !== 'web') || image)) setProvider('auto');
+    if (isResearchAssistant(provider) && ((tool !== 'chat' && tool !== 'web') || image)) setProvider('auto');
     if (provider === 'claude' && (tool === 'web' || tool === 'image')) setProvider('auto');
   }, [provider, tool, image, setProvider]);
   const input = useRef<HTMLInputElement>(null);
@@ -71,7 +71,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
               <select aria-label="AI provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
                 <option value="auto">Auto provider</option><option value="openai">{tool === 'code' ? 'Codex' : 'ChatGPT'}</option><option value="gemini">Gemini</option>
                 {(tool === 'code' || tool === 'chat') && <option value="claude">Claude Sonnet 5.5</option>}
-                {(tool === 'chat' || tool === 'web') && !image && <option value="aeris">FSLS AERIS 1 Lite</option>}
+                {(tool === 'chat' || tool === 'web') && !image && researchAssistants.map(id => <option key={id} value={id}>{providerNames[id]}</option>)}
                 {(tool === 'chat' || tool === 'code') && !image && <option value="forge">FSLS FORGE 1</option>}
               </select>
               <ChevronDown size={12} className="pointer-events-none absolute right-2" />
@@ -83,7 +83,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
               </select>
               <ChevronDown size={13} className="pointer-events-none absolute right-2" />
             </div>
-            <span className="hidden truncate text-[11px] text-[var(--muted-ink)] sm:inline">{provider === 'forge' ? 'Software engineering · Multi-file canvas' : provider === 'aeris' ? 'Everyday answers, aviation and cited web search' : provider === 'claude' ? (mode === 'high' ? 'Claude · Deep reasoning' : 'Claude · Select High for deep reasoning') : tool === 'code' && provider === 'auto' ? 'Gemini for routine code · Claude preferred on High' : descriptions[mode]}</span>
+            <span className="hidden truncate text-[11px] text-[var(--muted-ink)] sm:inline">{provider === 'forge' ? 'Software engineering · Multi-file canvas' : isResearchAssistant(provider) ? {aeris:'Aviation expertise and cited research',radar:'Flight data and aircraft identification',vector:'Flight simulation and virtual aircraft',atlas:'Aerospace engineering and research'}[provider] : provider === 'claude' ? (mode === 'high' ? 'Claude · Deep reasoning' : 'Claude · Select High for deep reasoning') : tool === 'code' && provider === 'auto' ? 'Gemini for routine code · Claude preferred on High' : descriptions[mode]}</span>
             <div className="ml-auto">
               {user ? <Button type="submit" size="icon" aria-label="Send message" disabled={!canSend} className="size-9 rounded-lg bg-[var(--runway)] text-[#082233] hover:bg-[var(--runway-hover)]"><ArrowUp size={19} /></Button> : !sessionLoading && <Button asChild className="h-9 gap-1.5 rounded-lg bg-[var(--runway)] px-2.5 text-xs font-bold text-[#082233] hover:bg-[var(--runway-hover)] sm:px-3.5"><Link to="/auth/sign-up"><LockKeyhole size={14} /> Sign up to chat</Link></Button>}
             </div>
