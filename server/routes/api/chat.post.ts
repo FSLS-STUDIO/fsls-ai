@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { defineHandler } from 'nitro';
 import { assertBodySize, createError, readValidatedBody } from 'nitro/h3';
 import { z } from 'zod';
-import { modes, providers, type Conversation, type Message } from '../../../src/lib/chat';
+import { isResearchAssistant, modes, providers, type Conversation, type Message } from '../../../src/lib/chat';
 import { sql } from '../../utils/db';
 import { chooseLevel } from '../../utils/model';
 import { chatProviderKeys, generateReply } from '../../utils/chat-reply';
@@ -38,13 +38,13 @@ export default defineHandler(async (event) => {
     previous = conversation.messages;
   }
   if (previous.length >= 200) throw createError({ statusCode: 409, statusMessage: 'This chat is full. Start a new conversation to continue.' });
-  const aeris = provider === 'aeris';
+  const aeris = isResearchAssistant(provider);
   const forge = provider === 'forge';
   if (forge && ((tool !== 'chat' && tool !== 'code') || image)) {
     throw createError({ statusCode: 400, statusMessage: 'FORGE supports text in Chat and Code.' });
   }
   if (aeris && ((tool !== 'chat' && tool !== 'web') || image)) {
-    throw createError({ statusCode: 400, statusMessage: 'FSLS AERIS currently supports text in Chat and Web search.' });
+    throw createError({ statusCode: 400, statusMessage: 'This assistant supports text in Chat and Web search.' });
   }
   const keys = chatProviderKeys(provider);
   const day = new Date().toISOString().slice(0, 10);
@@ -74,7 +74,7 @@ export default defineHandler(async (event) => {
   const level = chooseLevel(mode, message, !!modelImage);
   const input = [...previous, userMessage];
   const result = !aeris && (tool === 'web' || tool === 'image') ? await runChatTool(tool, provider, keys, message) : undefined;
-  const answer = forge ? await forgeReply(keys, mode, input, edited) : aeris ? await aerisReply(input, level, keys, tool === 'web') : tool === 'code'
+  const answer = forge ? await forgeReply(keys, mode, input, edited) : aeris ? await aerisReply(input, level, keys, tool === 'web', provider) : tool === 'code'
     ? await codeReply(keys, provider, mode, input, edited)
     : result?.answer ?? await generateReply(keys, input, level, modelImage, provider);
   if (result?.image) answer.imageId = randomUUID();
