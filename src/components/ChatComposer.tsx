@@ -36,8 +36,9 @@ type Props = {
 
 export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, tool, setTool, mode, setMode, provider, setProvider, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
   useEffect(() => {
+    if (provider === 'aeris' && (tool !== 'chat' || image)) setProvider('auto');
     if (provider === 'claude' && (tool === 'web' || tool === 'image')) setProvider('auto');
-  }, [provider, tool, setProvider]);
+  }, [provider, tool, image, setProvider]);
   const input = useRef<HTMLInputElement>(null);
   return (
     <footer className="shrink-0 px-4 pb-3 pt-2 sm:px-8 sm:pb-4">
@@ -69,6 +70,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
               <select aria-label="AI provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
                 <option value="auto">Auto provider</option><option value="openai">{tool === 'code' ? 'Codex' : 'ChatGPT'}</option><option value="gemini">Gemini</option>
                 {(tool === 'code' || tool === 'chat') && <option value="claude">Claude Sonnet 5.5</option>}
+                {tool === 'chat' && !image && <option value="aeris">FSLS AERIS · Aviation preview</option>}
               </select>
               <ChevronDown size={12} className="pointer-events-none absolute right-2" />
             </div>}
@@ -79,7 +81,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
               </select>
               <ChevronDown size={13} className="pointer-events-none absolute right-2" />
             </div>
-            <span className="hidden truncate text-[11px] text-[var(--muted-ink)] sm:inline">{provider === 'claude' ? (mode === 'high' ? 'Claude · Deep reasoning' : 'Claude · Select High for deep reasoning') : tool === 'code' && provider === 'auto' ? 'Gemini for routine code · Claude preferred on High' : descriptions[mode]}</span>
+            <span className="hidden truncate text-[11px] text-[var(--muted-ink)] sm:inline">{provider === 'aeris' ? 'Aviation and FSLS · Built with Llama' : provider === 'claude' ? (mode === 'high' ? 'Claude · Deep reasoning' : 'Claude · Select High for deep reasoning') : tool === 'code' && provider === 'auto' ? 'Gemini for routine code · Claude preferred on High' : descriptions[mode]}</span>
             <div className="ml-auto">
               {user ? <Button type="submit" size="icon" aria-label="Send message" disabled={!canSend} className="size-9 rounded-lg bg-[var(--runway)] text-[#082233] hover:bg-[var(--runway-hover)]"><ArrowUp size={19} /></Button> : !sessionLoading && <Button asChild className="h-9 gap-1.5 rounded-lg bg-[var(--runway)] px-2.5 text-xs font-bold text-[#082233] hover:bg-[var(--runway-hover)] sm:px-3.5"><Link to="/auth/sign-up"><LockKeyhole size={14} /> Sign up to chat</Link></Button>}
             </div>
