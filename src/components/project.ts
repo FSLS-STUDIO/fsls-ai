@@ -1,3 +1,10 @@
+import engineSource from './fsls-ldb.js?raw';
+
+export function withLdb(files: SourceFile[]) {
+  if (files.some(f => f.filename === 'fsls-ldb.js') || !files.some(f => f.source.includes('fsls-ldb.js'))) return files;
+  return [...files, { filename: 'fsls-ldb.js', source: engineSource }];
+}
+
 export type SourceFile = { filename: string; source: string };
 
 export function download(name: string, data: Blob) {
@@ -15,7 +22,7 @@ export function archive(files: SourceFile[]) {
   const directory: BlobPart[] = [];
   let offset = 0;
   let size = 0;
-  for (const file of files) {
+  for (const file of withLdb(files)) {
     const name = encoder.encode(file.filename);
     const data = encoder.encode(file.source);
     let crc = -1;
@@ -52,7 +59,7 @@ export function archive(files: SourceFile[]) {
 }
 
 export function preview(files: SourceFile[], html: SourceFile) {
-  const resources = new Map(files.map(f => [f.filename, f.source]));
+  const resources = new Map(withLdb(files).map(f => [f.filename, f.source]));
   const folder = html.filename.slice(0, html.filename.lastIndexOf('/') + 1);
   const policy = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; form-action 'none'; base-uri 'none';\">";
   return policy + html.source.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>|<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi,

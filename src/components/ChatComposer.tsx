@@ -1,3 +1,4 @@
+import { LdbBrowser } from './LdbBrowser';
 import { useRef, type RefObject } from 'react';
 import { Code2, Globe, MessageCircle, Palette, ArrowUp, ChevronDown, Cpu, Gauge, ImagePlus, LoaderCircle, LockKeyhole, RotateCcw, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -51,6 +52,11 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
                 <Icon size={14}/>{label}
               </button>
             ))}
+              <LdbBrowser disabled={busy || processing || !!image} insert={(mode, text) => {
+                setTool(mode);
+                setDraft([draft.trim(), text].filter(Boolean).join('\n'));
+                composer.current?.focus();
+              }} remaining={4000 - draft.length}/>
           </div>}
           <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tool === 'code' ? 'Describe your software, ask for a review or revise the project…' : tool === 'web' ? 'What should I look up?' : tool === 'image' ? 'Describe an image, style and setting…' : 'Message FSLS AI…'} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-48 min-h-12 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
           <div className="flex flex-wrap items-center gap-2 px-0.5">
