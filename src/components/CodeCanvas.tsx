@@ -42,7 +42,7 @@ export function CodeCanvas({ file, onEdit, busy }: Props) {
   return (
     <section aria-label="Code canvas" className={`overflow-hidden rounded-2xl border border-cyan-300/20 bg-[#091321] text-xs text-slate-200 shadow-xl ${expanded ? 'fixed inset-2 z-50 flex flex-col' : 'mt-4'}`}>
       <header className="flex flex-wrap items-center gap-1 border-b border-white/10 p-2 [&_button]:flex [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-lg [&_button]:p-2 [&_button:hover]:bg-white/10">
-        <strong className="mr-auto px-2 font-mono text-cyan-200">{file.model}</strong>
+        <strong className="mr-auto px-2 font-mono text-cyan-200">Project files</strong>
         <button onClick={() => show('')}><Code2 size={15}/>Code</button>
         {entry && <button onClick={run}><Play size={14}/>Preview</button>}
         <button className="bg-cyan-400/15 text-cyan-200" onClick={() => download('fsls-project.zip', archive(files))}><FolderDown size={15}/>Export ZIP</button>
