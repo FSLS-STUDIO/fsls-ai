@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, LoaderCircle, Menu, MessageSquare, ShieldCheck } from 'lucide-react';
+import { ImagePlus, LoaderCircle, Menu, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChatBubble } from '@/components/ChatBubble';
 import { ChatComposer } from '@/components/ChatComposer';
@@ -33,6 +33,8 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<Mode>('auto');
+  const [focus, setFocus] = useState(false);
+  const [query, setQuery] = useState('');
   const [edited, setEdited] = useState<string>();
   const [tool, setTool] = useState<Tool>('chat');
   const [provider, setProvider] = useState<Provider>('auto');
@@ -67,6 +69,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   }, [active, lastCanvas]);
   const busy = reply.isPending;
   const canSend = !!user && !busy && !processing && !!(draft.trim() || image) && (!active || !!thread.data);
+  const matches = messages.map(m => !query || [m.content, ...(m.canvas?.files ?? (m.canvas ? [m.canvas] : [])).flatMap(f => [f.filename, f.source])].some(text => text.toLowerCase().includes(query.trim().toLowerCase())));
   const showThread = !!active || busy;
 
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [active, thread.data, busy]);
@@ -76,6 +79,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     if (busy) return;
     imageTask.current++;
     setProcessing(false);
+    setQuery('');
     setActive(id);
     setTool('chat');
     setEdited(undefined);
@@ -134,6 +138,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     if (!canSend) return;
     setLocalError('');
     if (tool !== 'chat' && image) { setLocalError('Remove the attachment or switch to Chat to discuss it.'); return; }
+    setQuery('');
     reply.mutate({ edited: tool === 'code' ? edited : undefined, tool, message: draft.trim(), mode, provider, image: image?.dataUrl.split(',')[1] });
   }
 
@@ -145,7 +150,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
 
   return (
     <div className="fsls-theme flex h-dvh overflow-hidden bg-[var(--paper)] font-sans">
-      <aside className="hidden w-[242px] shrink-0 border-r border-[var(--line)] md:block lg:w-[266px]"><ChatSidebar {...sidebarProps} /></aside>
+      {!focus && <aside className="hidden w-[242px] shrink-0 border-r border-[var(--line)] md:block lg:w-[266px]"><ChatSidebar {...sidebarProps} /></aside>}
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent side="left" className="fsls-theme w-[285px] border-[var(--line)] bg-[var(--sidebar-surface)] p-0"><SheetTitle className="sr-only">Conversations and account</SheetTitle><SheetDescription className="sr-only">Search and manage your chat history.</SheetDescription><ChatSidebar {...sidebarProps} /></SheetContent>
       </Sheet>
@@ -154,16 +159,31 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
         <header className="flex h-[62px] shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--sidebar-surface)]/90 px-4 backdrop-blur-xl sm:h-[68px] sm:px-7">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button variant="ghost" size="icon" className="size-9 rounded-xl text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)] md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open conversations"><Menu size={21} /></Button>
-            <span className="hidden rounded-lg border border-cyan-300/20 bg-cyan-400/10 p-2 text-[var(--runway)] md:inline-flex"><MessageSquare size={17} /></span>
+            <button type="button" className="hidden rounded-lg p-2 text-slate-300 hover:bg-white/10 md:inline-flex" aria-label="Toggle sidebar" title="Toggle sidebar" onClick={() => setFocus(!focus)}><Menu size={18}/></button>
             <div className="min-w-0"><p className="truncate text-sm font-bold">{thread.data?.title ?? 'FSLS AI Chat'}</p><p className="truncate text-[11px] text-[var(--muted-ink)]">Flight Sim Live Intelligence Studio</p></div>
           </div>
-          {user ? <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-[var(--runway)]"><ShieldCheck size={14} /> Private chat</span> : !sessionLoading && <Button asChild variant="outline" className="h-9 shrink-0 rounded-xl border-[var(--line)] bg-transparent px-3.5 text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)]"><Link to="/auth/sign-in">Sign in</Link></Button>}
+          {thread.data && <div className="ml-auto flex items-center gap-2">
+            <input type="search" aria-label="Find in chat" placeholder="Find in chat" value={query} onChange={e => setQuery(e.target.value)} className="w-24 rounded-lg border border-white/10 bg-black/20 px-2 py-2 text-xs sm:w-40"/>
+            <button className="rounded-lg bg-white/5 px-3 py-2 text-xs text-cyan-200" onClick={() => {
+              const transcript = messages.map(m => {
+                const files = m.canvas?.files ?? (m.canvas ? [m.canvas] : []);
+                return ['## ' + (m.role === 'user' ? 'You' : 'FSLS AI'), m.content, ...files.map(f => '### ' + f.filename + '\n\n' + f.source.split('\n').map(line => '    ' + line).join('\n'))].join('\n\n');
+              }).join('\n\n');
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(new Blob([transcript], {type:'text/markdown'}));
+              link.download = 'fsls-chat.md';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+            }}>Export</button>
+          </div>}
+          {user ? <span className="hidden lg:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-[var(--runway)]"><ShieldCheck size={14} /> Private chat</span> : !sessionLoading && <Button asChild variant="outline" className="h-9 shrink-0 rounded-xl border-[var(--line)] bg-transparent px-3.5 text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)]"><Link to="/auth/sign-in">Sign in</Link></Button>}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {!showThread ? <div className="flex min-h-full items-center"><ChatWelcome choose={(prompt, nextTool) => { setTool(nextTool); setDraft(prompt); composer.current?.focus(); }} /></div> : <section className="mx-auto w-full max-w-[1100px] space-y-7 px-4 py-7 sm:px-8 sm:py-9" aria-label="Conversation">
             {active && thread.isPending && <p role="status" className="text-sm text-[var(--muted-ink)]">Loading conversation…</p>}
             {thread.isError && <div role="alert" className="fsls-glass rounded-xl p-4 text-sm">Couldn’t load this conversation. <button onClick={() => { void thread.refetch(); }} className="font-bold text-[var(--runway)] hover:underline">Try again</button></div>}
-            {messages.map((message, index) => <ChatBubble key={`${active}-${index}`} message={message} busy={busy} onEdit={index === lastCanvas ? setEdited : undefined} />)}
+            {query && <p role="status" className="text-sm text-slate-400">{matches.filter(Boolean).length} matching messages</p>}
+            {messages.map((message, index) => <div key={index} hidden={!matches[index]}><ChatBubble key={`${active}-${index}`} message={message} busy={busy} onEdit={index === lastCanvas ? setEdited : undefined} /></div>)}
             {busy && <><ChatBubble message={{ role: 'user', content: reply.variables.message }} draftImage={image?.dataUrl} /><div role="status" className="flex items-center gap-2 pl-11 text-sm font-medium text-[var(--muted-ink)]"><LoaderCircle size={17} className="motion-safe:animate-spin text-[var(--runway)]" /> {tool === 'code' ? 'Writing code…' : 'FSLS AI is thinking…'}</div></>}
             <div ref={end} />
           </section>}
@@ -174,4 +194,3 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     </div>
   );
 }
-
