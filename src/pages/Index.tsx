@@ -32,7 +32,6 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   const [image, setImage] = useState<DraftImage | null>(null);
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [mode, setMode] = useState<Mode>('auto');
   const [focus, setFocus] = useState(false);
   const [query, setQuery] = useState('');
   const [edited, setEdited] = useState<string>();
@@ -139,7 +138,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     setLocalError('');
     if (tool !== 'chat' && image) { setLocalError('Remove the attachment or switch to Chat to discuss it.'); return; }
     setQuery('');
-    reply.mutate({ edited: tool === 'code' ? edited : undefined, tool, message: draft.trim(), mode, provider, image: image?.dataUrl.split(',')[1] });
+    reply.mutate({ edited: tool === 'code' ? edited : undefined, tool, message: draft.trim(), mode: 'auto', provider, image: image?.dataUrl.split(',')[1] });
   }
 
   const sidebarProps = {
@@ -188,7 +187,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
             <div ref={end} />
           </section>}
         </div>
-        <ChatComposer tool={tool} setTool={setTool} composer={composer} draft={draft} setDraft={setDraft} image={image} setFile={(file) => { void addImage(file); }} clearImage={() => setImage(null)} processing={processing} mode={mode} setMode={setMode} provider={provider} setProvider={setProvider} user={!!user} sessionLoading={sessionLoading} busy={busy} canSend={canSend} failed={reply.isError && !localError} error={localError || reply.error?.message} send={send} />
+        <ChatComposer tool={tool} setTool={setTool} composer={composer} draft={draft} setDraft={setDraft} image={image} setFile={(file) => { void addImage(file); }} clearImage={() => setImage(null)} processing={processing} provider={provider} setProvider={setProvider} user={!!user} sessionLoading={sessionLoading} busy={busy} canSend={canSend} failed={reply.isError && !localError} error={localError || reply.error?.message} send={send} />
         {dragging && <div className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-[26px] border-2 border-dashed border-cyan-300 bg-[#10243aeF] text-center text-[var(--runway)]"><div><ImagePlus className="mx-auto mb-3" size={34} /><p className="text-xl font-bold">Drop an image to attach it</p><p className="mt-1 text-sm text-[var(--muted-ink)]">JPG, PNG, or WebP</p></div></div>}
       </main>
     </div>
