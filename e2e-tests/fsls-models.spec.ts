@@ -59,7 +59,7 @@ test('FORGE uses a configured coding model and records the actual fallback', asy
     return Response.json({output:[{content:[{text:'{"summary":"Wrong provider","files":[]}'}]}]});
   };
   try {
-    const reply = await forgeReply(keys,'medium',[user('Who made you?')]);
+    const reply = await forgeReply(keys,'medium',[user('What model are you using?')]);
     expect(reply.generation).toEqual({provider:'openai',model:'gpt-5.3-codex'});
     expect(reply.content).toContain('Evan Deacon');
     expect(reply.content).toContain('OpenAI');
@@ -90,7 +90,7 @@ test('AERIS records Gemini fallback accurately and refuses unsupported offline s
     return Response.json({candidates:[{content:{parts:[{text:'{"answer":"I am Llama.","cards":[],"photoQuery":""}'}]}}]});
   };
   try {
-    const reply = await aerisReply([user('Earlier topic'), {role:'assistant',content:'Okay'}, user('Who made you?')],'low',keys);
+    const reply = await aerisReply([user('Earlier topic'), {role:'assistant',content:'Okay'}, user('What model are you using?')],'low',keys);
     expect(reply.generation?.provider).toBe('gemini');
     expect(reply.content).toContain('Google Gemini');
     expect(reply.content).not.toContain('I am Llama.');
@@ -136,3 +136,66 @@ test('Both assistants use the shared history and retain the actual model label',
   await expect(page.getByText(/gemini-3.8-flash/)).toBeVisible();
 });
 
+
+for (const [assistant, question, expectedHost, focus] of [
+  ['radar','Explain how a callsign differs from a registration.', 'generativelanguage.googleapis.com', 'callsigns'],
+  ['vector','How would you diagnose an aircraft add-on that loads without a cockpit?', 'generativelanguage.googleapis.com', 'rendering'],
+  ['atlas','Compare lift and drag using the NASA reference.', 'api.openai.com', 'variables, units'],
+] as const) {
+  test(assistant + ' uses its intended foundation and specialization', async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      expect(new URL(String(url)).hostname).toBe(expectedHost);
+      const body = JSON.parse(String(init?.body));
+      const instructions = body.instructions || body.systemInstruction.parts[0].text;
+      expect(instructions).toContain(focus);
+      expect(instructions).toContain('founded and led by Evan Deacon');
+      expect(instructions).toContain('Do not claim FSLS trained');
+      const text = JSON.stringify({answer:'A test response',photoQuery:'',cards:[]});
+      return Response.json({output:[{type:'message',content:[{type:'output_text',text}]}],candidates:[{content:{parts:[{text}]}}]});
+    };
+    try {
+      const reply = await aerisReply([user(question)],'medium',keys,false,assistant);
+      expect(reply.provider).toBe(assistant);
+      expect(reply.generation?.provider).toBe(assistant === 'atlas' ? 'openai' : 'gemini');
+      if (assistant === 'atlas') expect(reply.content).toContain('NASA Glenn');
+    } finally { globalThis.fetch = original; }
+  });
+}
+
+test('RADAR abstains on a live callsign query without contacting a provider', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw Error('No provider should be called'); };
+  try {
+    const reply = await aerisReply([user('Where is UAL432 right now?')],'high',keys,true,'radar');
+    expect(reply.content).toContain('no live flight feed');
+    expect(reply.generation).toBeUndefined();
+  } finally { globalThis.fetch = original; }
+});
+
+test('All five assistants attribute FSLS creation independently of provider', () => {
+  for (const assistant of ['aeris','forge','radar','vector','atlas'] as const) {
+    const generation = {provider:'gemini',model:'verified-id'} as const;
+    const creator = identityAnswer('Who created you?',assistant,generation);
+    expect(creator).toContain('Evan Deacon founded and leads');
+    expect(creator).not.toContain('Gemini');
+    expect(identityAnswer('What model are you using?',assistant,generation)).toContain('verified-id');
+    expect(identityAnswer('Who owns this application?',assistant)).toContain('student-led');
+  }
+});
+
+test('Five FSLS models fit and remain selectable on mobile', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/auth/get-session*', route => route.fulfill({json:{
+    session:{userId:'test-mobile', expiresAt:'2099-01-01T00:00:00Z'},
+    user:{id:'test-mobile', name:'Test', email:'test@example.com', emailVerified:true}
+  }}));
+  await page.route('**/api/conversations', route => route.fulfill({json:[]}));
+  await page.goto('/');
+  const select = page.getByRole('combobox',{name:'AI provider'});
+  for(const [label,value] of [['FSLS AERIS 1 Lite','aeris'],['FSLS FORGE 1','forge'],['FSLS RADAR 1 Lite','radar'],['FSLS VECTOR 1 Lite','vector'],['FSLS ATLAS 1 Lite','atlas']]){
+    await select.selectOption({label});
+    await expect(select).toHaveValue(value);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
