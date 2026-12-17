@@ -1,6 +1,6 @@
-import liveryCatalog from '../ldb-catalog.json';
-import fsls from './fsls.json';
-import aviation from './aviation.json';
+import liveryCatalog from '../ldb-catalog.json' with { type: 'json' };
+import fsls from './fsls.json' with { type: 'json' };
+import aviation from './aviation.json' with { type: 'json' };
 
 const records = [
   ...fsls.map(record => ({ ...record, collection: 'FSLS public' })),
@@ -15,10 +15,10 @@ function normalize(text: string) {
 export function retrieve(question: string, previousQuestion = ''): Reference[] {
   const current = normalize(question);
   const previous = normalize(previousQuestion);
-  const followUp = /\b(it|its|that|those|they|them|there|again)\b/i.test(question);
+  const followUp = /\b(it|its|that|those|they|them|there|again)\b/i.test(question) || /^\s*(and|what about|how about)\b/i.test(question);
   return records.map(reference => ({
     reference,
-    score: Math.max(0, ...reference.terms.map(term => current.includes(normalize(term)) ? 2 + term.length : 0)),
+    score: reference.terms.reduce((score, term) => score + (current.includes(normalize(term)) ? 2 + term.length : 0), 0),
     earlier: followUp && reference.terms.some(term => previous.includes(normalize(term))),
   })).filter(match => match.score > 0 || match.earlier)
     .sort((a, b) => b.score - a.score)

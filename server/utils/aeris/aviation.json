@@ -68,5 +68,60 @@
     ],
     "text": "This Airbus manual covers basic A340-500 and A340-600 versions for airport and maintenance planning. The manual is not tailored to specific operators. This index does not contain its specification tables.",
     "url": "https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2024-11/AC_A340-500_600_1124.pdf"
+  },
+  {
+    "id": "iata-codes",
+    "title": "IATA · Airline and airport codes",
+    "terms": [
+      "iata",
+      "iata code",
+      "airline identifier",
+      "airport identifier",
+      "airline designator"
+    ],
+    "text": "IATA maintains airline and airport code lookups. These codes are distinct from ICAO location indicators and air traffic service designators. Verify current assignments in the corresponding code directory.",
+    "url": "https://www.iata.org/en/publications/directories/code-search/"
+  },
+  {
+    "id": "icao-indicators",
+    "title": "ICAO · Designators and indicators",
+    "terms": [
+      "icao code",
+      "icao airport",
+      "icao location indicator",
+      "icao airline",
+      "airline designator",
+      "callsign",
+      "doc 7910",
+      "doc 8585"
+    ],
+    "text": "ICAO publishes separate resources for aircraft type designators, location indicators, and operator or radiotelephony designators. A callsign, a type designator, and a registration describe different things.",
+    "url": "https://www.icao.int/operational-safety/Designators-and-indicators"
+  },
+  {
+    "id": "multilateration",
+    "title": "FlightAware · Multilateration",
+    "terms": [
+      "mlat",
+      "multilateration",
+      "flight tracking receivers",
+      "ads-b versus mlat"
+    ],
+    "text": "Multilateration estimates a transmitter position from arrival-time differences measured by multiple receivers. This differs from decoding an aircraft position included in an ADS-B message. Coverage and quality depend on receiver geometry and data availability.",
+    "url": "https://www.flightaware.com/adsb/mlat/"
+  },
+  {
+    "id": "simulators",
+    "title": "FAA · National Simulator Program",
+    "terms": [
+      "flight simulator",
+      "flight simulation",
+      "flight simulation training device",
+      "full flight simulator",
+      "sim training",
+      "fstd"
+    ],
+    "text": "The FAA National Simulator Program oversees qualification of U.S. flight simulation training devices. Consumer simulation software is useful for familiarization. Eligibility for training credit depends on the device qualification, approved use and applicable rules.",
+    "url": "https://www.faa.gov/about/initiatives/nsp"
   }
 ]

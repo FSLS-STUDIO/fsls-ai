@@ -44,7 +44,18 @@
       "proprietary model",
       "trained model"
     ],
-    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. It is an FSLS aviation assistant prototype with FSLS-owned retrieval and orchestration. Its generation foundation is Meta Llama 3.3 70B, served through Cloudflare Workers AI. FSLS has not trained independent model weights for this prototype.",
+    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. AERIS 1 Lite combines verified retrieval with configured generation and web search providers. The runtime records which provider and model served each new generated reply. FSLS has not trained independent model weights for this release.",
+    "url": null
+  },
+  {
+    "id": "forge",
+    "title": "FSLS FORGE 1",
+    "terms": [
+      "forge",
+      "fsls forge",
+      "software engineering assistant"
+    ],
+    "text": "FORGE 1 is FSLS’s software engineering and coding assistant. It works with the supplied conversation and canvas files for planning, debugging, review and implementation. It does not have direct repository access or a server-side code execution tool.",
     "url": null
   }
 ]
