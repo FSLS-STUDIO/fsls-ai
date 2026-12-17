@@ -5,7 +5,7 @@ import { askGemini } from './gemini';
 import { modelProfiles, recentContext } from './model';
 import { askOpenAI, OpenAIUnavailable } from './openai';
 import { askClaude, canFallback, claudeError } from './claude';
-import { parseReply, replyFormat, wantsPhotos } from './reply-format';
+import { parseReply, wantsPhotos } from './reply-format';
 
 export type ProviderRequest = {
   input: Pick<Message, 'role' | 'content'>[];
@@ -40,6 +40,21 @@ export function chatProviderKeys(provider: Provider) {
 
 import { ldbContext } from './ldb';
 
+// Keep Claude chat independent of the strict multi-file code schema.
+export function readClaudeChat(text: string): ReturnType<typeof parseReply> {
+  const clean = text.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i, '$1');
+  let value;
+  try { value = JSON.parse(clean); } catch { /* Plain Markdown is also a valid chat answer. */ }
+  if (typeof value?.answer === 'string' && value.answer.trim()) {
+    const answer = value.answer.trim();
+    const photoQuery = typeof value.photoQuery === 'string' ? value.photoQuery.trim().slice(0,100) : '';
+    try { return parseReply(JSON.stringify({answer, photoQuery, cards:value.cards ?? []})); }
+    catch { return {answer,photoQuery,cards:[]}; }
+  }
+  if(!text.trim()) throw new SyntaxError('Empty answer');
+  return {answer: text.trim(), photoQuery:'', cards:[]};
+}
+
 export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string, provider: Provider = 'auto'): Promise<Message> {
   const useClaude = provider === 'claude' || (provider === 'auto' && keys.claude && (level === 'high' || (!keys.openai && !keys.gemini)));
   const profile = modelProfiles[level];
@@ -69,9 +84,10 @@ Owner-verified FSLS business facts:\n${notes || 'No further facts have been supp
     async function complete() {
       if (useClaude && keys.claude) {
         try {
-          const raw = await askClaude(keys.claude, instructions, input, replyFormat.schema, level,
+          const chatInstructions = instructions + '\nReturn a JSON object with answer (Markdown string), photoQuery (empty string if unnecessary), and cards (array of {kind, title, rows: [{label, value}]} or []). Put the full answer in answer.';
+          const raw = await askClaude(keys.claude, chatInstructions, input, null, level,
             level === 'high' ? 8192 : level === 'medium' ? 4096 : 2048, image);
-          const parsed = parseReply(raw);
+          const parsed = readClaudeChat(raw);
           used = 'claude';
           return parsed;
         } catch (error) {

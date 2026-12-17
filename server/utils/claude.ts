@@ -29,7 +29,7 @@ export function claudeError(error: unknown) {
 }
 
 type Turn = {role:'user'|'assistant';content:string};
-export async function askClaude(key:string, system:string, input:Turn[], schema:object, effort:Level, maxTokens:number, image?:string) {
+export async function askClaude(key:string, system:string, input:Turn[], schema:object|null, effort:Level, maxTokens:number, image?:string) {
   const messages=input.map(({role,content},i)=>({
     role, content: image && i===input.length-1 ? [
       {type:'image', source:{type:'base64',media_type:image.startsWith('iVBOR')?'image/png':'image/jpeg',data:image}},
@@ -37,14 +37,20 @@ export async function askClaude(key:string, system:string, input:Turn[], schema:
     ] : content
   }));
   if(!input.length) throw new ReplyIssue('No recent message fit in the context window. Start a new chat or shorten the message.');
-  const response=await fetch('https://api.anthropic.com/v1/messages',{
+  const send=()=>fetch('https://api.anthropic.com/v1/messages',{
     method:'POST', redirect:'error', signal:AbortSignal.timeout(110000),
     headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':key},
     body:JSON.stringify({
       model:claudeModel,system,messages,max_tokens:maxTokens,
-      output_config:{effort, format:{type:'json_schema',schema}}
+      output_config:{effort, ...(schema && {format:{type:'json_schema',schema}})}
     })
   });
+  let response=await send();
+  if(!schema && [503,529].includes(response.status) && !response.headers.has('retry-after')){
+    await response.body?.cancel();
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    response=await send();
+  }
   if(!response.ok) {
     if(response.status===400) {
       const body=await response.json().catch(()=>null) as {error?:{message?:string}}|null;
@@ -61,7 +67,7 @@ export async function askClaude(key:string, system:string, input:Turn[], schema:
   if(data.stop_reason!=='end_turn' && data.stop_reason!=='stop_sequence') throw new ReplyIssue('Claude stopped before completing the response. Try a smaller task.');
   const raw=data.content?.filter(block=>block.type==='text').map(block=>block.text).join('');
   if(!raw) throw new ReplyIssue('Claude finished without returning an answer. Try a lower reasoning level.');
-  return raw.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i, '$1');
+  return schema ? raw.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i, '$1') : raw.trim();
 }
 
 export function canFallback(error:unknown) {
