@@ -13,7 +13,7 @@ async function stubSession(page: Page) {
   } }));
 }
 
-test('previews an image and retries an attachment with the selected AI level', async ({ page }) => {
+test('previews an image and retries an attachment without exposing internal reasoning controls', async ({ page }) => {
   await stubSession(page);
   const conversation = { ...summary, messages: [
     { role: 'user', content: 'Review this livery', imageId },
@@ -26,7 +26,7 @@ test('previews an image and retries an attachment with the selected AI level', a
   await page.route('**/api/chat', async (route) => {
     attempts++;
     const payload = route.request().postDataJSON();
-    expect(payload).toMatchObject({ mode: 'medium', message: 'Review this livery', image: expect.stringMatching(/^\/9j\//) });
+    expect(payload).toMatchObject({ mode: 'auto', message: 'Review this livery', image: expect.stringMatching(/^\/9j\//) });
     if (attempts === 1) {
       await route.fulfill({ status: 502, json: { data: { detail: 'Please try again.' } } });
     } else {
@@ -34,7 +34,6 @@ test('previews an image and retries an attachment with the selected AI level', a
     }
   });
   await page.goto('/');
-  await page.getByLabel('AI model level').selectOption('medium');
   const freshPng = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 16;

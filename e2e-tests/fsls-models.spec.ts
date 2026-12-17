@@ -105,7 +105,7 @@ test('Server rejects anonymous chat and cross-origin requests', async ({ request
   expect((await request.post('/api/chat', {headers:{origin:'https://example.test'},data})).status()).toBe(403);
 });
 
-test('Both assistants use the shared history and retain the actual model label', async ({ page }) => {
+test('Both assistants use the shared history with FSLS-only labels', async ({ page }) => {
   const id = '0a0549d0-9c5e-4956-9339-87fb890d7e56';
   const summary = { id, title:'Assistant history', updatedAt:'2026-01-01T00:00:00Z' };
   const messages: Message[] = [];
@@ -125,15 +125,16 @@ test('Both assistants use the shared history and retain the actual model label',
   });
   await page.goto('/');
   for (const [label,value] of [['FSLS FORGE 1','forge'],['FSLS AERIS 1 Lite','aeris']]) {
-    await page.getByRole('combobox',{name:'AI provider'}).selectOption({label});
+    await page.getByRole('combobox',{name:'FSLS assistant'}).selectOption({label});
     await page.getByRole('textbox',{name:'Message FSLS AI'}).fill('Test '+value);
     await page.getByRole('button',{name:'Send message'}).click();
     await expect(page.getByText('Answer from '+value,{exact:true})).toBeVisible();
   }
   await page.reload();
   await page.getByRole('button',{name:'Assistant history',exact:true}).click();
-  await expect(page.getByText(/claude-sonnet-5-5/)).toBeVisible();
-  await expect(page.getByText(/gemini-3.8-flash/)).toBeVisible();
+  await expect(page.getByText('Answer from forge')).toBeVisible();
+  await expect(page.getByText('Answer from aeris')).toBeVisible();
+  await expect(page.getByText(/claude-sonnet-5-5|gemini-3.8-flash/)).toHaveCount(0);
 });
 
 
@@ -192,10 +193,50 @@ test('Five FSLS models fit and remain selectable on mobile', async ({ page }) =>
   }}));
   await page.route('**/api/conversations', route => route.fulfill({json:[]}));
   await page.goto('/');
-  const select = page.getByRole('combobox',{name:'AI provider'});
+  const select = page.getByRole('combobox',{name:'FSLS assistant'});
   for(const [label,value] of [['FSLS AERIS 1 Lite','aeris'],['FSLS FORGE 1','forge'],['FSLS RADAR 1 Lite','radar'],['FSLS VECTOR 1 Lite','vector'],['FSLS ATLAS 1 Lite','atlas']]){
     await select.selectOption({label});
     await expect(select).toHaveValue(value);
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('All five FSLS assistants and legacy history hide provider labels', async ({ page }) => {
+  const id = '0a0549d0-9c5e-4956-9339-87fb890d7e56';
+  const summary = { id, title:'Display test', updatedAt:'2026-01-01T00:00:00Z' };
+  const messages: Message[] = [
+    ...(['aeris','forge','radar','vector','atlas','openai','gemini','claude'] as const).flatMap(provider => [
+      user('Hello'),
+      {role:'assistant' as const, provider, level:'high' as const, content:'Welcome aboard.',
+        generation:{provider:'openai' as const,model:'gpt-6.2-sol'},
+        ...(provider === 'forge' ? {canvas:{filename:'app.js',source:'console.log(1);',model:'claude-sonnet-test'}} : {})}
+    ]),
+  ];
+  await page.route('**/api/auth/get-session*', route => route.fulfill({json:{
+    session:{userId:'labels-test', expiresAt:'2099-01-01T00:00:00Z'},
+    user:{id:'labels-test', name:'Test', email:'test@example.com', emailVerified:true}
+  }}));
+  await page.route('**/api/conversations', route => route.fulfill({json:[summary]}));
+  await page.route(`**/api/conversations/${id}`, route=>route.fulfill({json:{...summary,messages}}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Display test',exact:true}).click();
+  const select = page.getByRole('combobox',{name:'FSLS assistant'});
+  await expect(select.locator('option')).toHaveText(['FSLS AI','FSLS AERIS 1 Lite','FSLS RADAR 1 Lite','FSLS VECTOR 1 Lite','FSLS ATLAS 1 Lite','FSLS FORGE 1']);
+  const replies = page.getByRole('article',{name:'FSLS AI',exact:true});
+  await expect(replies).toHaveCount(8);
+  for (const identity of ['AERIS','FORGE','RADAR','VECTOR','ATLAS']) {
+    await expect(replies.filter({hasText:identity})).toHaveCount(1);
+  }
+  await expect(page.getByText(/ChatGPT|Gemini|Claude|gpt-6\.2-sol|claude-sonnet-test|^low$|^medium$|^high$/i)).toHaveCount(0);
+  await expect(page.getByRole('combobox',{name:'AI model level'})).toHaveCount(0);
+});
+
+test('Explicit model questions receive a dedicated technical section', () => {
+  for (const assistant of ['aeris','forge','radar','vector','atlas'] as const) {
+    const generation = { provider:'openai', model:'verified-model-id' } as const;
+    expect(identityAnswer('What powers this model?',assistant,generation)).toContain('### Technical information');
+    expect(identityAnswer('What powers this model?',assistant,generation)).toContain('verified-model-id');
+    expect(identityAnswer('Who are you?',assistant,generation)).not.toContain('verified-model-id');
+  }
+});
+
