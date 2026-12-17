@@ -34,10 +34,10 @@ export function identityAnswer(question: string, assistant: Assistant, generatio
     const product = products[assistant];
     return `I’m ${product.name}, part of FSLS AI. Flight Simulation Live Intelligence Studio developed me. Evan Deacon founded and leads the studio. I specialize in ${product.focus}.`;
   }
-  if (!/^(?:what(?: is your| are your)? (?:license|licensing terms|technical architecture)|who owns (?:your model|your weights)|what model(?: are you| do you use| are you using)?|what (?:is your (?:model|provider)|model powers you)|which (?:model|provider)(?: powers you| are you using| do you use)?|what (?:ai|provider) (?:powers you|do you use)|are you (?:gemini|claude|chatgpt|llama))$/.test(text)) return;
+  if (!/^(?:what(?: is your| are your)? (?:license|licensing terms|technical architecture)|who owns (?:your model|your weights)|what model(?: are you| do you use| are you using)?|what (?:is your (?:model|provider)|model powers you)|which (?:model|provider)(?: powers you| are you using| do you use)?|what (?:ai|provider) (?:powers you|do you use)|what powers (?:you|this (?:assistant|model))|are you (?:gemini|claude|chatgpt|llama))$/.test(text)) return;
   const { name, focus } = products[assistant];
   const foundation = generation
     ? `The generation provider for this reply is ${providers[generation.provider]}, using the server-selected model ${generation.model}.`
     : 'Generation provider information is unavailable for this reply.';
-  return `I’m ${name}, developed by Evan Deacon and Flight Simulation Live Intelligence Studio (FSLS). I’m part of the FSLS AI ecosystem and specialize in ${focus}. ${foundation} FSLS develops the application. Foundation models are governed by their respective provider terms.`;
+  return `I’m ${name}, developed by Evan Deacon and Flight Simulation Live Intelligence Studio (FSLS). I’m part of the FSLS AI ecosystem and specialize in ${focus}.\n\n### Technical information\n\n${foundation} FSLS develops the application. Foundation models are governed by their respective provider terms.`;
 }
