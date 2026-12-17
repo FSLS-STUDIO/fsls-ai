@@ -2,12 +2,13 @@ export const levels = ['low', 'medium', 'high'] as const;
 export const modes = ['auto', ...levels] as const;
 export type Level = typeof levels[number];
 export type Mode = typeof modes[number];
-export const providers = ['auto', 'openai', 'gemini', 'claude', 'aeris'] as const;
+export const providers = ['auto', 'openai', 'gemini', 'claude', 'aeris', 'forge'] as const;
 export type Provider = typeof providers[number];
-export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'AERIS 1 Lite' } as const;
+export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 1 Lite', forge: 'FSLS FORGE 1' } as const;
 export type RichCard = { kind: 'highlights' | 'comparison' | 'references'; title: string; rows: { label: string; value: string }[] };
 export type PhotoEmbed = { caption: string; thumbnail: string; source: string; credit: string; license: string; licenseUrl?: string };
-export type Message = { canvas?: { files?: { filename: string; source: string }[]; filename: string; source: string; model: string }; role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level; provider?: Exclude<Provider, 'auto'>; cards?: RichCard[]; photos?: PhotoEmbed[] };
+export type Generation = { provider: 'openai' | 'gemini' | 'claude' | 'llama'; model: string };
+export type Message = { generation?: Generation; canvas?: { files?: { filename: string; source: string }[]; filename: string; source: string; model: string }; role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level; provider?: Exclude<Provider, 'auto'>; cards?: RichCard[]; photos?: PhotoEmbed[] };
 export type ChatSummary = { id: string; title: string; updatedAt: string };
 export type Conversation = ChatSummary & { messages: Message[] };
 
