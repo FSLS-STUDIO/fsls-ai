@@ -12,21 +12,20 @@ const starters = [
 
 export function ChatWelcome({ choose }: { choose: (prompt: string, tool: typeof starters[number]["mode"]) => void }) {
   return (
-    <section className="mx-auto w-full max-w-[860px] px-4 py-5 sm:px-8 sm:py-8" aria-labelledby="welcome-title">
-      <div className="mb-7 text-center">
-        <FslsBrand className="mx-auto mb-2 size-20 drop-shadow-[0_0_24px_#22d3ee55]" />
-        <h1 id="welcome-title" className="text-3xl font-bold tracking-tight sm:text-5xl">What would you like to <span className="text-cyan-300">create?</span></h1>
+    <section className="launch mx-auto w-full max-w-[910px] px-5 py-6 sm:px-10" aria-labelledby="welcome-title">
+      <div className="flight-banner">
+        <div className="flight-mark" aria-hidden="true"><FslsBrand className="size-40" /></div>
+        <h1 id="welcome-title">Where are we<br/><span>headed today?</span></h1>
       </div>
-      <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+      <div className="grid gap-2.5 sm:grid-cols-3">
         {starters.map(({ label, note, prompt, mode, icon: Icon }) => (
-          <button key={label} type="button" onClick={() => choose(prompt, mode)} className="fsls-glass group relative flex items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:border-cyan-300/40 hover:bg-[var(--ice)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--runway)] sm:block sm:p-4">
-            <span className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] border border-cyan-300/15 bg-cyan-400/10 text-[var(--runway)]"><Icon size={17} /></span>
-            <span className="block pr-4 sm:mt-3"><span className="block text-sm font-bold">{label}</span><span className="mt-0.5 block text-xs leading-5 text-[var(--muted-ink)]">{note}</span></span>
-            <ArrowUpRight size={15} className="absolute right-3.5 top-3.5 text-[var(--muted-soft)] group-hover:text-[var(--runway)]" />
+          <button key={label} type="button" onClick={() => choose(prompt, mode)} className="launch-action group">
+            <span className="launch-icon"><Icon size={19} /></span>
+            <span><strong className="block text-sm">{label}</strong><span className="mt-1 block text-xs leading-5 text-[var(--muted-ink)]">{note}</span></span>
+            <ArrowUpRight size={15} className="absolute right-3 top-3 text-slate-500 group-hover:text-cyan-200" />
           </button>
         ))}
       </div>
     </section>
   );
 }
-
