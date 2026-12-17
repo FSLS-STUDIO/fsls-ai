@@ -83,7 +83,7 @@ function AccountForm({ mode }: { mode: string }) {
       <div className="mx-auto mt-10 grid max-w-[820px] overflow-hidden rounded-[28px] fsls-glass shadow-[0_18px_55px_#0007] md:mt-16 md:grid-cols-[0.8fr_1fr]">
         <div className="fsls-grid hidden flex-col items-center justify-center border-r border-[var(--line)] bg-[var(--sidebar-surface)] p-8 md:flex">
           <FslsBrand className="w-full max-w-[230px]" />
-          <p className="mt-4 text-center text-sm font-medium text-[var(--muted-ink)]">Your Flight Sim Live Intelligence Studio assistant.</p>
+          <p className="mt-4 text-center text-sm font-medium text-[var(--muted-ink)]">Your Flight Simulation Live Intelligence Studio assistant.</p>
         </div>
         <section className="p-7 sm:p-10" aria-labelledby="account-title">
           <div className="mb-6 flex items-center gap-2.5 font-bold"><FslsBrand className="size-9" /> FSLS AI</div>
