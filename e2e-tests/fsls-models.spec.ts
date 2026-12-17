@@ -1,0 +1,138 @@
+import { test, expect } from '@playwright/test';
+import { forgeReply } from '../server/utils/code';
+import { aerisReply } from '../server/utils/aeris';
+import { identityAnswer } from '../server/utils/identity';
+import { retrieve } from '../server/utils/aeris/retrieval';
+import type { Message } from '../src/lib/chat';
+
+const user = (content: string): Message => ({role: 'user', content});
+const keys = { claude: 'test-claude', openai: 'test-openai', gemini: 'test-gemini' };
+
+for (const task of [
+  'Implement a JavaScript button', 'Debug this race condition', 'Review this API for access-control gaps',
+  'Plan a full-stack architecture', 'Review implementation edge cases and tests',
+]) {
+  test('FORGE passes context and engineering rules for ' + task, async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      expect(String(url)).toContain('api.anthropic.com');
+      const body = JSON.parse(String(init?.body));
+      expect(body.system).toContain('FSLS FORGE 1');
+      expect(body.system).toContain('Evan Deacon');
+      expect(body.system).toContain('Do not develop exploits');
+      expect(body.system).toContain('Preserve existing behavior')
+      const context = JSON.parse(body.messages[0].content);
+      expect(context.conversation[0].content).toBe('Use the existing API contract.');
+      expect(context.files.map((file: { filename: string }) => file.filename)).toEqual(['index.html', 'main.js']);
+      expect(context.conversation.at(-1).content).toBe(task);
+      return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({
+        summary: 'Engineering response', files: [{filename:'main.js',source:'export const ready = true;'}]
+      }) }] });
+    };
+    try {
+      const files = [{filename:'index.html',source:'<main></main>'}, {filename:'main.js',source:'let ready = false;'}];
+      const reply = await forgeReply(keys,'auto',[
+        user('Use the existing API contract.'),
+        {role:'assistant', content:'Understood.',canvas:{...files[0],files,model:'old'}},
+        user(task)
+      ]);
+      expect(reply.provider).toBe('forge');
+      expect(reply.canvas?.files).toEqual([files[0], {filename:'main.js',source:'export const ready = true;'}]);
+      expect(reply.generation?.provider).toBe('claude');
+    } finally { globalThis.fetch = original; }
+  });
+}
+
+test('FORGE uses a configured coding model and records the actual fallback', async () => {
+  const original = globalThis.fetch;
+  const environment = { FORGE_PROVIDER: process.env.FORGE_PROVIDER, FORGE_MODEL: process.env.FORGE_MODEL };
+  process.env.FORGE_PROVIDER = 'claude';
+  process.env.FORGE_MODEL = 'claude-configured';
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(String(init?.body));
+    if (String(url).includes('anthropic')) {
+      expect(body.model).toBe('claude-configured');
+      return new Response(null, { status: 429 });
+    }
+    expect(body.instructions).toContain('generation provider for this request is OpenAI');
+    expect(body.model).toBe('gpt-5.3-codex');
+    return Response.json({output:[{content:[{text:'{"summary":"Wrong provider","files":[]}'}]}]});
+  };
+  try {
+    const reply = await forgeReply(keys,'medium',[user('Who made you?')]);
+    expect(reply.generation).toEqual({provider:'openai',model:'gpt-5.3-codex'});
+    expect(reply.content).toContain('Evan Deacon');
+    expect(reply.content).toContain('OpenAI');
+    expect(reply.content).not.toContain('Wrong provider');
+    expect(identityAnswer('What is FSLS Studio?', 'aeris')).toContain('student-led');
+  } finally {
+    globalThis.fetch = original;
+    for (const [name,value] of Object.entries(environment)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
+test('AERIS sources simulators, identifiers and follow-up terminology', () => {
+  expect(retrieve('What is a flight simulation training device?').map(r=>r.id)).toContain('simulators');
+  expect(retrieve('How do IATA and ICAO airline designators differ?').map(r=>r.id)).toEqual(expect.arrayContaining(['iata-codes','icao-indicators']));
+  expect(retrieve('How does it work?', 'Explain ADS-B').map(r=>r.id)).toContain('ads-b');
+});
+
+test('AERIS records Gemini fallback accurately and refuses unsupported offline specs', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    expect(String(url)).toContain('generativelanguage.googleapis.com');
+    const body = JSON.parse(String(init?.body));
+    expect(body.systemInstruction.parts[0].text).toContain('FSLS AERIS 1 Lite');
+    expect(body.contents[0].parts[0].text).toBe('Earlier topic');
+    return Response.json({candidates:[{content:{parts:[{text:'{"answer":"I am Llama.","cards":[],"photoQuery":""}'}]}}]});
+  };
+  try {
+    const reply = await aerisReply([user('Earlier topic'), {role:'assistant',content:'Okay'}, user('Who made you?')],'low',keys);
+    expect(reply.generation?.provider).toBe('gemini');
+    expect(reply.content).toContain('Google Gemini');
+    expect(reply.content).not.toContain('I am Llama.');
+    expect((await aerisReply([user('What is the Boeing 737 wingspan?')],'medium',keys)).content).toContain('does not contain verified figures');
+  } finally { globalThis.fetch = original; }
+});
+
+test('Server rejects anonymous chat and cross-origin requests', async ({ request }) => {
+  const origin = process.env.DYAD_TEST_BASE_URL || 'http://localhost:32100';
+  const data = {provider:'forge', message:'Review a JavaScript function'};
+  expect((await request.post('/api/chat', {headers:{origin},data})).status()).toBe(401);
+  expect((await request.post('/api/chat', {headers:{origin:'https://example.test'},data})).status()).toBe(403);
+});
+
+test('Both assistants use the shared history and retain the actual model label', async ({ page }) => {
+  const id = '0a0549d0-9c5e-4956-9339-87fb890d7e56';
+  const summary = { id, title:'Assistant history', updatedAt:'2026-01-01T00:00:00Z' };
+  const messages: Message[] = [];
+  await page.route('**/api/auth/get-session*', route => route.fulfill({json:{
+    session:{userId:'test-models', expiresAt:'2099-01-01T00:00:00Z'},
+    user:{id:'test-models', name:'Test', email:'test@example.com', emailVerified:true}
+  }}));
+  await page.route('**/api/conversations', route => route.fulfill({json:messages.length ? [summary] : []}));
+  await page.route(`**/api/conversations/${id}`, route=>route.fulfill({json:{...summary,messages}}));
+  await page.route('**/api/chat', async route=>{
+    const {provider,message,id:threadId}=route.request().postDataJSON();
+    expect(threadId || null).toBe(messages.length ? id : null);
+    expect(['forge','aeris']).toContain(provider);
+    messages.push(user(message), {role:'assistant',provider,content:'Answer from '+provider,
+      generation: provider==='forge' ? {provider:'claude',model:'claude-sonnet-5-5'} : {provider:'gemini',model:'gemini-3.8-flash'}});
+    await route.fulfill({json:{...summary,messages}});
+  });
+  await page.goto('/');
+  for (const [label,value] of [['FSLS FORGE 1','forge'],['FSLS AERIS 1 Lite','aeris']]) {
+    await page.getByRole('combobox',{name:'AI provider'}).selectOption({label});
+    await page.getByRole('textbox',{name:'Message FSLS AI'}).fill('Test '+value);
+    await page.getByRole('button',{name:'Send message'}).click();
+    await expect(page.getByText('Answer from '+value,{exact:true})).toBeVisible();
+  }
+  await page.reload();
+  await page.getByRole('button',{name:'Assistant history',exact:true}).click();
+  await expect(page.getByText(/claude-sonnet-5-5/)).toBeVisible();
+  await expect(page.getByText(/gemini-3.8-flash/)).toBeVisible();
+});
+

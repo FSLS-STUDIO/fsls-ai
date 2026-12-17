@@ -35,7 +35,15 @@ test('previews an image and retries an attachment with the selected AI level', a
   });
   await page.goto('/');
   await page.getByLabel('AI model level').selectOption('medium');
-  await page.getByLabel('Upload image').setInputFiles({ name: 'livery.png', mimeType: 'image/png', buffer: png });
+  const freshPng = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 16;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#0088aa';
+    context.fillRect(0, 0, 16, 16);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.getByLabel('Upload image').setInputFiles({ name: 'livery.png', mimeType: 'image/png', buffer: Buffer.from(freshPng, 'base64') });
   await expect(page.getByRole('img', { name: 'Image preview' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Message FSLS AI' }).fill('Review this livery');
   await page.getByRole('button', { name: 'Send message' }).click();

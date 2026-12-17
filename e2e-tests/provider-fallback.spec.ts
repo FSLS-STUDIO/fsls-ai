@@ -20,7 +20,7 @@ for (const scenario of ['available', 'rate-limited', 'refusal'] as const) {
       expect(host).toBe('generativelanguage.googleapis.com');
       expect(new Headers(init?.headers).get('x-goog-api-key')).toBe(keys.gemini);
       const body = JSON.parse(String(init?.body));
-      expect(body.systemInstruction.parts[0].text).toContain('Flight Sim Live Intelligence Studio');
+      expect(body.systemInstruction.parts[0].text).toContain('Flight Simulation Live Intelligence Studio');
       expect(body.contents[0].parts).toContainEqual({ inlineData: { mimeType: 'image/jpeg', data: 'test-image' } });
       return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: structured }] } }] });
     };
