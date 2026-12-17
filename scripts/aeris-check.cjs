@@ -14,6 +14,19 @@ function load(file) {
   });
   const localRequire = name => {
     if (name === 'nitro/h3') return { createError: details => Object.assign(Error(details.data.detail), details) };
+    if (name === '../gemini') return { askGemini: async (key, request) => {
+      assert.equal(key, 'gemini-key');
+      assert.match(request.instructions, /AERIS 1 Lite/);
+      if (request.input.at(-1).content === 'Fallback test') throw Error('Temporary Gemini error');
+      return { answer: 'Everyday Gemini answer' };
+    } };
+    if (name === '../openai') return { askOpenAI: async () => ({ answer:'Everyday OpenAI answer' }) };
+    if (name === '../chat-tools') return { runChatTool: async (tool, provider, keys, prompt) => {
+      assert.equal(tool, 'web');
+      assert.match(prompt, /primary sources/);
+      if (provider === 'gemini') throw Error('No cited results');
+      return { answer: { content: 'Web answer with a [source](https://example.com/).' } };
+    } };
     if (!name.startsWith('.')) return require(name);
     const resolved = path.resolve(path.dirname(file), name);
     return name.endsWith('.json') ? require(resolved) : load(resolved + '.ts');
@@ -22,7 +35,7 @@ function load(file) {
   return mod.exports;
 }
 
-const { aerisReply } = load(path.join(root, 'server/utils/aeris/index.ts'));
+const { aerisReply, shouldSearch } = load(path.join(root, 'server/utils/aeris/index.ts'));
 const { retrieve, ldbDirectoryNotes } = load(path.join(root, 'server/utils/aeris/retrieval.ts'));
 const user = content => ({ role: 'user', content });
 async function main() {
@@ -38,6 +51,15 @@ async function main() {
   assert.equal(track.provider, 'aeris');
   assert.match(track.content, /no verified information on TRACK coverage/);
   assert.match((await aerisReply([user('How do photosynthesis and respiration differ?')], 'low')).content, /catalog mode/);
+
+  const keys = { gemini:'gemini-key', openai:'openai-key' };
+  assert.equal((await aerisReply([user('Explain photosynthesis')], 'low', keys)).content, 'Everyday Gemini answer');
+  assert.equal((await aerisReply([user('Fallback test')], 'medium', keys)).content, 'Everyday OpenAI answer');
+  assert.equal(shouldSearch('What is a sunflower?'), false);
+  assert.equal(shouldSearch('What happened today?'), true);
+  assert.match((await aerisReply([user('What happened today?')], 'low', keys)).content, /Web answer/);
+  assert.match((await aerisReply([user('Explain gravity')], 'low', keys, true)).content, /Web answer/);
+  await assert.rejects(() => aerisReply([user('Search the web')], 'low', {}), { statusCode: 502 });
 
   process.env.AERIS_CF_ACCOUNT_ID = 'a'.repeat(32);
   process.env.AERIS_CF_API_TOKEN = 'mock-token';
