@@ -1,6 +1,6 @@
 # FSLS AERIS
 
-Aviation Expertise, Research & Intelligence System is an FSLS-owned retrieval and chat prototype. AERIS 1 Lite uses the configured Gemini provider for everyday replies, then OpenAI if needed. The optional Meta Llama 3.3 70B foundation uses Cloudflare Workers AI. FSLS owns the application and its original knowledge records. This release contains no FSLS-trained weights.
+Aviation Expertise, Research & Intelligence System is an FSLS-owned retrieval and chat prototype. AERIS 1 Lite uses the configured Gemini provider for everyday replies, then OpenAI if needed. The optional Meta Llama 3.3 70B fallback uses Cloudflare Workers AI. FSLS owns the application and its original knowledge records. This release contains no FSLS-trained weights.
 
 ## Architecture and activation
 
@@ -11,7 +11,7 @@ AERIS uses the existing server-side Gemini and OpenAI keys to answer and search.
 - `AERIS_CF_ACCOUNT_ID` holds the Workers AI account ID.
 - `AERIS_CF_API_TOKEN` is a secret with Workers AI read and run access scoped to that account. Check the exact permissions in the Cloudflare console for the Workers AI REST endpoint.
 
-Never commit either runtime value or prefix the token with `VITE_`. Review billed usage in Workers AI and app attempts in the existing chat usage table. Requests use the fixed account endpoint and never follow redirects. The hosted foundation sees the public references and bounded conversation text when enabled.
+Never commit either runtime value or prefix the token with `VITE_`. Review billed usage in Workers AI and app attempts in the existing chat usage table. Requests use the fixed account endpoint and never follow redirects. The configured generation or search provider sees the public references and bounded conversation text when enabled.
 
 The chat endpoint currently returns a complete conversation after an atomic save. Streaming is deferred until the client can show an unsaved draft, handle cancellation, and confirm the persisted turn without duplicate writes. The foundation call and retrieval are separate from persistence so that a later streaming transport can reuse both.
 
