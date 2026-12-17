@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ads-b",
+    "title": "FAA · Automatic Dependent Surveillance–Broadcast",
+    "terms": [
+      "ads-b",
+      "adsb",
+      "ads-b out",
+      "ads-b in",
+      "automatic dependent surveillance",
+      "flight tracking",
+      "transponder"
+    ],
+    "text": "ADS-B Out broadcasts an aircraft's position and other flight data. ADS-B In receives compatible broadcasts. Reception depends on available infrastructure, compatible equipment and reception coverage. A public tracker should not be treated as complete surveillance.",
+    "url": "https://www.faa.gov/about/office_org/headquarters_offices/avs/offices/afx/afs/afs400/afs410/ads-b"
+  },
+  {
+    "id": "designators",
+    "title": "ICAO · Aircraft Type Designators",
+    "terms": [
+      "icao",
+      "type code",
+      "type designator",
+      "doc 8643",
+      "aircraft code",
+      "aircraft type",
+      "typecode"
+    ],
+    "text": "ICAO Doc 8643 maps aircraft types to designators used by air traffic services. A type designator does not establish the engine, cabin layout or performance figures of a specific airframe. Consult the maintained edition for current designators.",
+    "url": "https://www.icao.int/operational-safety/doc-8643-aircraft-type-designators"
+  },
+  {
+    "id": "airport",
+    "title": "FAA · Airport Data and Information Portal",
+    "terms": [
+      "airport",
+      "runway",
+      "airport code",
+      "airport data",
+      "adip"
+    ],
+    "text": "FAA ADIP provides data for U.S. airports, including facility records. For current conditions or a different jurisdiction, use the applicable official aeronautical publication and notices.",
+    "url": "https://adip.faa.gov/agis/public/#/public"
+  },
+  {
+    "id": "boeing",
+    "title": "Boeing · Airplane Characteristics for Airport Planning",
+    "terms": [
+      "boeing",
+      "737",
+      "747",
+      "757",
+      "767",
+      "777",
+      "787",
+      "dreamliner"
+    ],
+    "text": "Boeing publishes airport planning manuals by model and revision. Check the exact variant and revision before quoting a dimension or configuration. This index does not contain the underlying specification tables.",
+    "url": "https://www.boeing.com/commercial/airports/plan-manuals"
+  },
+  {
+    "id": "airbus",
+    "title": "Airbus · A340-500/-600 Aircraft Characteristics",
+    "terms": [
+      "a340-500",
+      "a340-600",
+      "a340"
+    ],
+    "text": "This Airbus manual covers basic A340-500 and A340-600 versions for airport and maintenance planning. The manual is not tailored to specific operators. This index does not contain its specification tables.",
+    "url": "https://aircraft.airbus.com/sites/g/files/jlcbta126/files/2024-11/AC_A340-500_600_1124.pdf"
+  }
+]

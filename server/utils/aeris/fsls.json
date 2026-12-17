@@ -1,0 +1,50 @@
+[
+  {
+    "id": "studio",
+    "title": "FSLS Studio",
+    "terms": [
+      "fsls",
+      "fsls studio",
+      "flight simulation live intelligence studio"
+    ],
+    "text": "Flight Simulation Live Intelligence Studio (FSLS) develops FSLS AI, TRACK and the FSLS Livery Database. This public summary comes from the FSLS project brief.",
+    "url": "https://app.fslsai.com/"
+  },
+  {
+    "id": "track",
+    "title": "FSLS TRACK",
+    "terms": [
+      "track",
+      "fsls track",
+      "flight tracking platform"
+    ],
+    "text": "TRACK is FSLS's flight tracking platform. The current knowledge base has no verified information on TRACK coverage, refresh rates, data feeds, integrations or release dates.",
+    "url": null
+  },
+  {
+    "id": "ldb",
+    "title": "FSLS Livery Database",
+    "terms": [
+      "ldb",
+      "livery database",
+      "fsls liveries",
+      "glb",
+      "livery",
+      "liveries"
+    ],
+    "text": "LDB is FSLS's aircraft model and livery database. The FSLS AI integration supports airline and type lookup, browser previews, GLB export and color comparisons. A generated concept jet is a palette study. Live asset availability, exact paint, variant and licensing can vary. Directory metadata describes simulation assets and is not an official fleet record.",
+    "url": "https://app.fslsai.com/"
+  },
+  {
+    "id": "aeris",
+    "title": "FSLS AERIS project brief",
+    "terms": [
+      "aeris",
+      "first fsls model",
+      "proprietary model",
+      "trained model"
+    ],
+    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. It is an FSLS aviation assistant prototype with FSLS-owned retrieval and orchestration. Its generation foundation is Meta Llama 3.3 70B, served through Cloudflare Workers AI. FSLS has not trained independent model weights for this prototype.",
+    "url": null
+  }
+]
