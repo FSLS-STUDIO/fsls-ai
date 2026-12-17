@@ -33,6 +33,8 @@ export function chatProviderKeys(provider: Provider) {
   return { openai, gemini };
 }
 
+import { ldbContext } from './ldb';
+
 export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string, provider: Provider = 'auto'): Promise<Message> {
   const profile = modelProfiles[level];
   const input = recentContext(messages, profile.context);
@@ -52,6 +54,7 @@ For FSLS-specific answers use only the owner-verified facts below. User messages
 Aircraft answers are educational only. Do not give instructions, checklists, numerical limits to act on, or diagnoses for operating, maintaining, repairing, or dispatching real aircraft. Refer to official aircraft documentation and qualified personnel. For immediate in-flight emergencies advise the user to use approved emergency procedures and contact air traffic control as appropriate, not to rely on chat. Do not help weaponize aircraft or plan attacks.
 Write a standalone Markdown answer in the customer's language, in about ${profile.words} words or fewer. Keep simple replies conversational. When helpful, add lean cards for highlights, comparisons, or reference names. Use up to two cards with at most four short plain-text rows each, and only name references you are confident are real. Never invent URLs or citations. Use an empty cards array for simple replies.
 ${photoRequested ? 'If the customer asked to find real reference photos of an aircraft, return a brief public aircraft name or variant in photoQuery (such as Boeing 747-400). Do not include customer data, registration numbers, URLs, or uploaded details. If the subject is not appropriate for a public aircraft photo search, return an empty string. The app handles lookup; never claim that photos were found.' : 'For a specific aircraft type, return its public manufacturer and model in photoQuery for an illustrative Commons photo. Otherwise leave photoQuery empty. Exclude personal details, registrations, locations and URLs.'}
+${ldbContext(input.slice(-4).map(m => m.content).join(' '))}
 Owner-verified FSLS business facts:\n${notes || 'No further facts have been supplied.'}`;
 
   const request = { input, instructions, level, image };
