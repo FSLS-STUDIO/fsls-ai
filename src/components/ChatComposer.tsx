@@ -20,8 +20,8 @@ type Props = {
   processing: boolean;
   mode: Mode;
   setMode: (mode: Mode) => void;
-  tool: 'chat' | 'web' | 'image';
-  setTool: (tool: 'chat' | 'web' | 'image') => void;
+  tool: 'chat' | 'web' | 'image' | 'code';
+  setTool: (tool: 'chat' | 'web' | 'image' | 'code') => void;
   provider: Provider;
   setProvider: (provider: Provider) => void;
   user: boolean;
@@ -41,14 +41,14 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
         {error && <div role="alert" className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/30 bg-[#301e32] px-3 py-2 text-sm text-rose-200"><p>{error}</p>{failed && <button type="button" disabled={!canSend} onClick={send} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-bold hover:bg-white/20 disabled:opacity-50"><RotateCcw size={14} /> Retry send</button>}</div>}
         <form onSubmit={(event) => { event.preventDefault(); send(); }} className="fsls-glass rounded-2xl p-2.5 shadow-[0_8px_36px_#0006] focus-within:border-cyan-300/45">
           {image && <div className="mb-1.5 ml-2 mt-1 inline-flex max-w-full items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1.5 pr-2"><img src={image.dataUrl} alt="Image preview" className="size-11 shrink-0 rounded-lg object-cover" /><span className="min-w-0 max-w-[180px] truncate text-xs">{image.name}</span><button type="button" onClick={clearImage} disabled={busy} aria-label="Remove image" className="grid size-7 shrink-0 place-items-center rounded-md text-[var(--muted-ink)] hover:bg-[var(--ice)] disabled:opacity-50"><X size={15} /></button></div>}
-          <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Message FSLS AI…" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-24 min-h-10 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
+          <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tool === 'code' ? 'Describe a project or ask for a change…' : 'Message FSLS AI…'} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-24 min-h-10 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
           <div className="flex flex-wrap items-center gap-2 px-0.5">
             {user && <><input ref={input} aria-label="Upload image" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) setFile(file); event.currentTarget.value = ''; }} /><button type="button" disabled={busy || processing} onClick={() => input.current?.click()} aria-label="Attach image" title="Attach JPG, PNG, or WebP" className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[var(--runway)] hover:bg-[var(--ice)] disabled:opacity-60">{processing ? <LoaderCircle size={17} className="motion-safe:animate-spin" /> : <ImagePlus size={17} />}</button></>}
-            {user && <select aria-label="Chat mode" className="h-9 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2 text-xs font-semibold" value={tool} disabled={busy} onChange={event => setTool(event.target.value as Props['tool'])}><option value="chat">Chat</option><option value="web">Search the web</option><option value="image">Generate image</option></select>}
+            {user && <select aria-label="Chat mode" className="h-9 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2 text-xs font-semibold" value={tool} disabled={busy} onChange={event => setTool(event.target.value as Props['tool'])}><option value="chat">Chat</option><option value="code">Code</option><option value="web">Search the web</option><option value="image">Generate image</option></select>}
             {user && <div className="relative flex items-center text-[var(--muted-ink)]" title="Auto tries ChatGPT first and uses Gemini if needed. Choose a provider to use it exclusively.">
               <Cpu size={14} className="pointer-events-none absolute left-2.5" />
               <select aria-label="AI provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
-                <option value="auto">Auto provider</option><option value="openai">ChatGPT</option><option value="gemini">Gemini</option>
+                <option value="auto">Auto provider</option><option value="openai">{tool === 'code' ? 'Codex' : 'ChatGPT'}</option><option value="gemini">Gemini</option>
               </select>
               <ChevronDown size={12} className="pointer-events-none absolute right-2" />
             </div>}
