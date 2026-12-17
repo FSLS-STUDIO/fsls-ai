@@ -123,5 +123,34 @@
     ],
     "text": "The FAA National Simulator Program oversees qualification of U.S. flight simulation training devices. Consumer simulation software is useful for familiarization. Eligibility for training credit depends on the device qualification, approved use and applicable rules.",
     "url": "https://www.faa.gov/about/initiatives/nsp"
+  },
+  {
+    "id": "aerodynamics",
+    "title": "NASA Glenn · Four Forces on an Airplane",
+    "terms": [
+      "lift",
+      "drag",
+      "thrust",
+      "aerodynamics",
+      "aerospace",
+      "four forces",
+      "weight",
+      "force diagram"
+    ],
+    "text": "NASA describes lift, drag, thrust and weight as the four forces on an airplane. They have different directions and depend on the conditions of flight. A balanced, steady case is a useful starting point for discussing the forces.",
+    "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/four-forces-on-an-airplane/"
+  },
+  {
+    "id": "flightgear",
+    "title": "FlightGear · Simulator features",
+    "terms": [
+      "flightgear",
+      "simulator development",
+      "flight dynamics model",
+      "jsbsim",
+      "virtual aircraft"
+    ],
+    "text": "FlightGear supports multiple flight dynamics models. Aircraft behavior, scene rendering and peripheral inputs are distinct subsystems to check when troubleshooting an aircraft add-on.",
+    "url": "https://www.flightgear.org/about/features/"
   }
 ]

@@ -57,5 +57,35 @@
     ],
     "text": "FORGE 1 is FSLS’s software engineering and coding assistant. It works with the supplied conversation and canvas files for planning, debugging, review and implementation. It does not have direct repository access or a server-side code execution tool.",
     "url": null
+  },
+  {
+    "id": "radar",
+    "title": "FSLS RADAR 1 Lite",
+    "terms": [
+      "radar",
+      "fsls radar"
+    ],
+    "text": "RADAR interprets flight data and aircraft identifiers. It has no live aircraft feed in FSLS AI.",
+    "url": null
+  },
+  {
+    "id": "vector",
+    "title": "FSLS VECTOR 1 Lite",
+    "terms": [
+      "vector",
+      "fsls vector"
+    ],
+    "text": "VECTOR specializes in flight simulation and virtual aircraft development and troubleshooting.",
+    "url": null
+  },
+  {
+    "id": "atlas",
+    "title": "FSLS ATLAS 1 Lite",
+    "terms": [
+      "atlas",
+      "fsls atlas"
+    ],
+    "text": "ATLAS specializes in aerospace research and technical explanations with cited search.",
+    "url": null
   }
 ]
