@@ -1,10 +1,13 @@
 import { createError } from 'nitro/h3';
 import type { ProviderReply, ProviderRequest } from './chat-reply';
+import { identityInstructions } from './identity';
 import { modelProfiles } from './model';
 import { parseReply, replyFormat } from './reply-format';
 
-export async function askGemini(key: string, { input, instructions, level, image, timeout }: ProviderRequest): Promise<ProviderReply> {
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+export const geminiModel = () => process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+
+export async function askGemini(key: string, { input, instructions, level, image, timeout, assistant = 'fsls', thinking }: ProviderRequest): Promise<ProviderReply> {
+  const model = geminiModel();
   const contents = input.map(({ role, content }, index) => ({
     role: role === 'assistant' ? 'model' : 'user',
     parts: [{ text: content }, ...(image && index === input.length - 1 ? [{ inlineData: { mimeType: 'image/jpeg', data: image } }] : [])],
@@ -13,11 +16,11 @@ export async function askGemini(key: string, { input, instructions, level, image
     method: 'POST',
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: instructions }] }, contents,
+      systemInstruction: { parts: [{ text: identityInstructions(assistant, {provider:'gemini', model}) + '\n' + instructions }] }, contents,
       generationConfig: {
         responseMimeType: 'application/json', responseJsonSchema: replyFormat.schema,
         maxOutputTokens: modelProfiles[level].tokens,
-        ...(model === 'gemini-3.8-flash' && { thinkingConfig: { thinkingLevel: level === 'high' ? 'medium' : 'low' } }),
+        ...(model === 'gemini-3.8-flash' && { thinkingConfig: { thinkingLevel: thinking ?? (level === 'high' ? 'medium' : 'low') } }),
       },
     }),
     redirect: 'manual', signal: AbortSignal.timeout(timeout),

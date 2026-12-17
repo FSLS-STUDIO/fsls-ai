@@ -1,4 +1,5 @@
 import { createError } from 'nitro/h3';
+import { identityInstructions, type Assistant } from './identity';
 import type { Level } from '../../src/lib/chat';
 
 export const claudeModel = 'claude-sonnet-5-5';
@@ -9,6 +10,7 @@ export class ClaudeUnavailable extends Error {
 }
 
 class ReplyIssue extends Error {}
+export class ClaudeRefusal extends ReplyIssue {}
 
 export function claudeError(error: unknown) {
   const status = error instanceof ClaudeUnavailable ? error.status : 0;
@@ -29,7 +31,7 @@ export function claudeError(error: unknown) {
 }
 
 type Turn = {role:'user'|'assistant';content:string};
-export async function askClaude(key:string, system:string, input:Turn[], schema:object|null, effort:Level, maxTokens:number, image?:string) {
+export async function askClaude(key:string, system:string, input:Turn[], schema:object|null, effort:Level, maxTokens:number, image?:string, assistant:Assistant = 'fsls', model = claudeModel) {
   const messages=input.map(({role,content},i)=>({
     role, content: image && i===input.length-1 ? [
       {type:'image', source:{type:'base64',media_type:image.startsWith('iVBOR')?'image/png':'image/jpeg',data:image}},
@@ -42,7 +44,7 @@ export async function askClaude(key:string, system:string, input:Turn[], schema:
     method:'POST', redirect:'manual', signal:AbortSignal.timeout(110000),
     headers:{'content-type':'application/json','anthropic-version':'2023-06-01','x-api-key':key},
     body:JSON.stringify({
-      model:claudeModel,system,messages,max_tokens:maxTokens,
+      model,system:identityInstructions(assistant, {provider:'claude',model}) + '\n' + system,messages,max_tokens:maxTokens,
       output_config:{effort, ...(schema && {format:{type:'json_schema',schema}})}
     })
   });
@@ -67,7 +69,7 @@ export async function askClaude(key:string, system:string, input:Turn[], schema:
   }
   const data=await response.json() as {stop_reason?:string;content?:{type:string;text?:string}[]};
   if(data.stop_reason==='max_tokens') throw new ReplyIssue('Claude reached the output limit. Ask for fewer files or a smaller edit.');
-  if(data.stop_reason==='refusal') throw new ReplyIssue('Claude declined this request. Try rephrasing the task.');
+  if(data.stop_reason==='refusal') throw new ClaudeRefusal('Claude declined this request.');
   if(data.stop_reason!=='end_turn' && data.stop_reason!=='stop_sequence') throw new ReplyIssue('Claude stopped before completing the response. Try a smaller task.');
   const raw=data.content?.filter(block=>block.type==='text').map(block=>block.text).join('');
   if(!raw) throw new ReplyIssue('Claude finished without returning an answer. Try a lower reasoning level.');

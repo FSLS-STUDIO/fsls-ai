@@ -1,4 +1,4 @@
-import catalog from './ldb-catalog.json';
+import catalog from './ldb-catalog.json' with { type: 'json' };
 
 export function ldbContext(text: string, coding = false) {
   const topic = /\b(ldb|liver(?:y|ies)|glb|cesium|fsls track|aircraft (?:model|viewer)|3d (?:aircraft|plane))\b/i.test(text);

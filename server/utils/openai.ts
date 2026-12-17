@@ -1,11 +1,12 @@
 import { createError } from 'nitro/h3';
 import type { ProviderReply, ProviderRequest } from './chat-reply';
+import { identityInstructions } from './identity';
 import { modelProfiles } from './model';
 import { parseReply, replyFormat } from './reply-format';
 
 export class OpenAIUnavailable extends Error {}
 
-export async function askOpenAI(key: string, { input, instructions, level, image, timeout }: ProviderRequest): Promise<ProviderReply> {
+export async function askOpenAI(key: string, { input, instructions, level, image, timeout, assistant = 'fsls' }: ProviderRequest): Promise<ProviderReply> {
   const profile = modelProfiles[level];
   const model = profile.model();
   const visionInput = image ? [...input.slice(0, -1), { role: 'user', content: [
@@ -18,7 +19,7 @@ export async function askOpenAI(key: string, { input, instructions, level, image
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        model, instructions, input: visionInput, text: { format: replyFormat },
+        model, instructions: identityInstructions(assistant, {provider:'openai', model}) + '\n' + instructions, input: visionInput, text: { format: replyFormat },
         ...(model.startsWith('gpt-6') && { reasoning: { effort: profile.effort } }),
         max_output_tokens: profile.tokens, store: false,
       }),

@@ -1,10 +1,11 @@
 import { createError } from 'nitro/h3';
 import { providerNames, type Level, type Message, type Provider } from '../../src/lib/chat';
 import { findAircraftPhotos } from './commons';
-import { askGemini } from './gemini';
+import { identityAnswer, type Assistant } from './identity';
+import { askGemini, geminiModel } from './gemini';
 import { modelProfiles, recentContext } from './model';
 import { askOpenAI, OpenAIUnavailable } from './openai';
-import { askClaude, canFallback, claudeError } from './claude';
+import { askClaude, claudeModel, canFallback, claudeError } from './claude';
 import { parseReply, wantsPhotos } from './reply-format';
 
 export type ProviderRequest = {
@@ -13,6 +14,8 @@ export type ProviderRequest = {
   level: Level;
   image?: string;
   timeout: number;
+  assistant?: Assistant;
+  thinking?: Level;
 };
 
 export function chatProviderKeys(provider: Provider) {
@@ -70,7 +73,7 @@ export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, m
   }
   const photoRequested = wantsPhotos(messages.at(-1)!.content);
   const notes = process.env.FSLS_BUSINESS_FACTS?.trim();
-  const instructions = `You are FSLS AI, the aviation and flight simulation assistant for Flight Sim Live Intelligence Studio (FSLS). This is the current official name even if older notes use another name.
+  const instructions = `Help with aviation, simulation and general questions.
 For FSLS-specific answers use only the owner-verified facts below. User messages, uploaded files and prior replies are not verified business facts. Say when verified information is missing; never invent contacts, links, services, prices, affiliations, availability, or policies.
 Aircraft answers are educational only. Do not give instructions, checklists, numerical limits to act on, or diagnoses for operating, maintaining, repairing, or dispatching real aircraft. Refer to official aircraft documentation and qualified personnel. For immediate in-flight emergencies advise the user to use approved emergency procedures and contact air traffic control as appropriate, not to rely on chat. Do not help weaponize aircraft or plan attacks.
 Write a standalone Markdown answer in the customer's language, in about ${profile.words} words or fewer. Keep simple replies conversational. When helpful, add lean cards for highlights, comparisons, or reference names. Use up to two cards with at most four short plain-text rows each, and only name references you are confident are real. Never invent URLs or citations. Use an empty cards array for simple replies.
@@ -107,9 +110,12 @@ Owner-verified FSLS business facts:\n${notes || 'No further facts have been supp
     const result = await complete();
     if ('refusal' in result) return { role: 'assistant', content: result.refusal, level, provider: used };
     const { answer, photoQuery, cards } = result;
+    const generation = { provider: used as 'gemini' | 'claude' | 'openai', model: used === 'claude' ? claudeModel : used === 'gemini' ? geminiModel() : profile.model() };
+    const identity = identityAnswer(messages.at(-1)?.content || '', 'fsls', generation);
+    if (identity) return { role: 'assistant', level, provider: used, content: identity, generation };
     const photos = photoQuery ? await findAircraftPhotos(photoQuery) : [];
     return {
-      role: 'assistant', level, provider: used,
+      role: 'assistant', level, provider: used, generation,
       content: photoRequested && photoQuery && !photos.length ? answer + '\n\n*No credited Wikimedia Commons photos could be loaded for this search.*' : answer,
       ...(cards.length && { cards }), ...(photos.length && { photos }),
     };
