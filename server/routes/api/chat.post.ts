@@ -14,7 +14,7 @@ const request = z.object({
   id: z.string().uuid().nullish(),
   message: z.string().trim().max(4000),
   tool: z.enum(['chat', 'web', 'image', 'code']).default('chat'),
-  edited: z.string().max(80000).optional(),
+  edited: z.string().max(1100000).optional(),
   mode: z.enum(modes).default('auto'),
   provider: z.enum(providers).default('auto'),
   image: z.string().max(1_333_336).regex(/^[A-Za-z0-9+/]+={0,2}$/).optional(),
@@ -86,3 +86,4 @@ export default defineHandler(async (event) => {
   if (!saved) throw createError({ statusCode: 409, statusMessage: 'This conversation changed on another device. Start a new chat or try sending again.' });
   return saved as Conversation;
 });
+
