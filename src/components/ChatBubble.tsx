@@ -26,7 +26,7 @@ export function ChatBubble({ message, draftImage }: { message: Message; draftIma
       <div className={`min-w-0 max-w-[85%] sm:max-w-[80%] ${hasEmbeds ? 'w-full' : ''}`}>
         {!isUser && <div className="mb-1.5 pl-0.5 text-xs font-bold text-[var(--ink)]">FSLS AI {message.provider && <span className="ml-1.5 text-[11px] font-medium text-[var(--muted-ink)]">· {providerNames[message.provider]}</span>} {message.level && <span className="ml-1.5 rounded border border-cyan-300/20 bg-cyan-400/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--runway)]">{message.level}</span>}</div>}
         <div className={`break-words rounded-[18px] border px-4 py-3 text-sm leading-relaxed sm:text-[15px] ${isUser ? 'whitespace-pre-wrap rounded-br-md border-[#315171] bg-[#173452] text-[var(--ink)]' : 'fsls-glass rounded-tl-md'}`}>
-          {image && <img src={image} alt="Attached image" className={`max-h-72 rounded-xl border border-[var(--line)] object-contain ${message.content ? 'mb-2.5' : ''}`} />}
+          {image && <img src={image} alt={isUser ? "Attached image" : "AI-generated image"} className={`max-h-72 rounded-xl border border-[var(--line)] object-contain ${message.content ? 'mb-2.5' : ''}`} />}
           {isUser ? message.content : <ChatReply content={message.content} />}
         </div>
         {hasEmbeds && <div className="mt-3"><ChatEmbeds cards={message.cards} photos={message.photos} /></div>}

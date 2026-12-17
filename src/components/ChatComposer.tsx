@@ -20,6 +20,8 @@ type Props = {
   processing: boolean;
   mode: Mode;
   setMode: (mode: Mode) => void;
+  tool: 'chat' | 'web' | 'image';
+  setTool: (tool: 'chat' | 'web' | 'image') => void;
   provider: Provider;
   setProvider: (provider: Provider) => void;
   user: boolean;
@@ -31,7 +33,7 @@ type Props = {
   send: () => void;
 };
 
-export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, mode, setMode, provider, setProvider, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
+export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, tool, setTool, mode, setMode, provider, setProvider, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <footer className="shrink-0 px-4 pb-3 pt-2 sm:px-8 sm:pb-4">
@@ -42,6 +44,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
           <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Message FSLS AI…" onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-24 min-h-10 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
           <div className="flex flex-wrap items-center gap-2 px-0.5">
             {user && <><input ref={input} aria-label="Upload image" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) setFile(file); event.currentTarget.value = ''; }} /><button type="button" disabled={busy || processing} onClick={() => input.current?.click()} aria-label="Attach image" title="Attach JPG, PNG, or WebP" className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[var(--runway)] hover:bg-[var(--ice)] disabled:opacity-60">{processing ? <LoaderCircle size={17} className="motion-safe:animate-spin" /> : <ImagePlus size={17} />}</button></>}
+            {user && <select aria-label="Chat mode" className="h-9 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2 text-xs font-semibold" value={tool} disabled={busy} onChange={event => setTool(event.target.value as Props['tool'])}><option value="chat">Chat</option><option value="web">Search the web</option><option value="image">Generate image</option></select>}
             {user && <div className="relative flex items-center text-[var(--muted-ink)]" title="Auto tries ChatGPT first and uses Gemini if needed. Choose a provider to use it exclusively.">
               <Cpu size={14} className="pointer-events-none absolute left-2.5" />
               <select aria-label="AI provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
