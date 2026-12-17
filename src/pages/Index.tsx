@@ -15,8 +15,8 @@ import { chatApi, type ChatSummary, type Conversation, type Mode, type Provider 
 import '@/components/fsls.css';
 
 type User = { id: string; name: string; email: string };
-type Tool = 'chat' | 'web' | 'image';
-type Outgoing = { tool: Tool; message: string; mode: Mode; provider: Provider; image?: string };
+type Tool = 'chat' | 'web' | 'image' | 'code';
+type Outgoing = { edited?: string; tool: Tool; message: string; mode: Mode; provider: Provider; image?: string };
 
 export default function Index() {
   const { data, isPending } = useAuthSession();
@@ -33,6 +33,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<Mode>('auto');
+  const [edited, setEdited] = useState<string>();
   const [tool, setTool] = useState<Tool>('chat');
   const [provider, setProvider] = useState<Provider>('auto');
   const [search, setSearch] = useState('');
@@ -52,6 +53,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     onSuccess: (conversation) => {
       queryClient.setQueryData(conversationKey(conversation.id), conversation);
       setActive(conversation.id);
+      if (conversation.messages.at(-1)?.canvas) setEdited(undefined);
       setDraft('');
       setImage(null);
       void queryClient.invalidateQueries({ queryKey: historyKey });
@@ -59,6 +61,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     onError: () => { if (active) void queryClient.invalidateQueries({ queryKey: conversationKey(active) }); },
   });
   const messages = thread.data?.messages ?? [];
+  const lastCanvas = messages.map(message => !!message.canvas).lastIndexOf(true);
   const busy = reply.isPending;
   const canSend = !!user && !busy && !processing && !!(draft.trim() || image) && (!active || !!thread.data);
   const showThread = !!active || busy;
@@ -71,6 +74,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     imageTask.current++;
     setProcessing(false);
     setActive(id);
+    setEdited(undefined);
     setDraft('');
     setImage(null);
     setLocalError('');
@@ -126,7 +130,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     if (!canSend) return;
     setLocalError('');
     if (tool !== 'chat' && image) { setLocalError('Remove the attachment or switch to Chat to discuss it.'); return; }
-    reply.mutate({ tool, message: draft.trim(), mode, provider, image: image?.dataUrl.split(',')[1] });
+    reply.mutate({ edited: tool === 'code' ? edited : undefined, tool, message: draft.trim(), mode, provider, image: image?.dataUrl.split(',')[1] });
   }
 
   const sidebarProps = {
@@ -155,8 +159,8 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
           {!showThread ? <div className="flex min-h-full items-center"><ChatWelcome choose={(prompt) => { setDraft(prompt); composer.current?.focus(); }} /></div> : <section className="mx-auto w-full max-w-[860px] space-y-5 px-4 py-7 sm:px-8 sm:py-9" aria-label="Conversation">
             {active && thread.isPending && <p role="status" className="text-sm text-[var(--muted-ink)]">Loading conversation…</p>}
             {thread.isError && <div role="alert" className="fsls-glass rounded-xl p-4 text-sm">Couldn’t load this conversation. <button onClick={() => { void thread.refetch(); }} className="font-bold text-[var(--runway)] hover:underline">Try again</button></div>}
-            {messages.map((message, index) => <ChatBubble key={`${active}-${index}`} message={message} />)}
-            {busy && <><ChatBubble message={{ role: 'user', content: reply.variables.message }} draftImage={image?.dataUrl} /><div role="status" className="flex items-center gap-2 pl-11 text-sm font-medium text-[var(--muted-ink)]"><LoaderCircle size={17} className="motion-safe:animate-spin text-[var(--runway)]" /> FSLS AI is thinking…</div></>}
+            {messages.map((message, index) => <ChatBubble key={`${active}-${index}`} message={message} busy={busy} onEdit={index === lastCanvas ? setEdited : undefined} />)}
+            {busy && <><ChatBubble message={{ role: 'user', content: reply.variables.message }} draftImage={image?.dataUrl} /><div role="status" className="flex items-center gap-2 pl-11 text-sm font-medium text-[var(--muted-ink)]"><LoaderCircle size={17} className="motion-safe:animate-spin text-[var(--runway)]" /> {tool === 'code' ? 'Writing code…' : 'FSLS AI is thinking…'}</div></>}
             <div ref={end} />
           </section>}
         </div>
