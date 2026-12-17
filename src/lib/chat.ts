@@ -2,9 +2,14 @@ export const levels = ['low', 'medium', 'high'] as const;
 export const modes = ['auto', ...levels] as const;
 export type Level = typeof levels[number];
 export type Mode = typeof modes[number];
-export const providers = ['auto', 'openai', 'gemini', 'claude', 'aeris', 'forge'] as const;
+export const researchAssistants = ['aeris', 'radar', 'vector', 'atlas'] as const;
+export type ResearchAssistant = typeof researchAssistants[number];
+export function isResearchAssistant(provider: string): provider is ResearchAssistant {
+  return researchAssistants.some(id => id === provider);
+}
+export const providers = ['auto', 'openai', 'gemini', 'claude', ...researchAssistants, 'forge'] as const;
 export type Provider = typeof providers[number];
-export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 1 Lite', forge: 'FSLS FORGE 1' } as const;
+export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 1 Lite', forge: 'FSLS FORGE 1', radar: 'FSLS RADAR 1 Lite', vector: 'FSLS VECTOR 1 Lite', atlas: 'FSLS ATLAS 1 Lite' } as const;
 export type RichCard = { kind: 'highlights' | 'comparison' | 'references'; title: string; rows: { label: string; value: string }[] };
 export type PhotoEmbed = { caption: string; thumbnail: string; source: string; credit: string; license: string; licenseUrl?: string };
 export type Generation = { provider: 'openai' | 'gemini' | 'claude' | 'llama'; model: string };
