@@ -10,7 +10,7 @@ type Engine = {
   getAirlines():Airline[];
   getTypecodeMap():Record<string,{fam:string;variantKey?:string}>;
   resolveAirline(query:string):Airline | null;
-  getModelGlb(query:{airline:string;typecode:string}):Promise<Model>;
+  getModelGlb(query:{airline:string;typecode:string;skipCloud?:boolean}):Promise<Model>;
 };
 const engine = (window as Window & { FslsStudioLdb?:Engine }).FslsStudioLdb!;
 const airlines = engine.getAirlines().sort((a,b)=>a.name.localeCompare(b.name));
@@ -88,16 +88,31 @@ export function LdbBrowser({disabled,remaining,insert}:Props) {
       if(request.current===id){request.current++;setBusy(false);setStatus('Still indexing. Try again shortly.')}
     },90000);
     try {
-      const result=await engine.getModelGlb({airline:airline.icao,typecode:type});
+      const query={airline:airline.icao,typecode:type};
+      let result=await engine.getModelGlb(query);
       if(request.current!==id) return;
-      let blob=result.blob;
-      if(!blob){
-        if(new URL(result.url!).protocol!=='https:') throw Error();
-        const response=await fetch(result.url!,{credentials:'omit',referrerPolicy:'no-referrer'});
-        if(!response.ok) throw Error();
-        blob=await response.blob();
+      async function validate(source:Model){
+        if(source.fam!==fam) throw Error();
+        let blob=source.blob;
+        if(!blob){
+          if(new URL(source.url!).protocol!=='https:') throw Error();
+          const response=await fetch(source.url!,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+          if(!response.ok) throw Error();
+          blob=await response.blob();
+        }
+        const header=new DataView(await blob.slice(0,20).arrayBuffer());
+        if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(4,true)!==2 ||
+           header.getUint32(8,true)!==blob.size || header.getUint32(16,true)!==0x4e4f534a) throw Error();
+        return blob;
       }
-      if(await blob.slice(0,4).text()!=='glTF' || result.fam!==fam) throw Error();
+      let blob:Blob;
+      try {blob=await validate(result)}
+      catch(error){
+        if(result.blob || request.current!==id) throw error;
+        setStatus('Cloud model unavailable. Checking other livery sources…');
+        result=await engine.getModelGlb({...query,skipCloud:true});
+        blob=await validate(result);
+      }
       if(request.current===id){setModel({...result,blob});setStatus('')}
     } catch {
       if(request.current===id) setStatus('No usable model returned. Try another type or retry when the catalog is online.');

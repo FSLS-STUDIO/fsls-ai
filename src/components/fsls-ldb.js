@@ -45,7 +45,7 @@
   // =========================================================================
   // 1. CONFIGURATION, CACHES & CONSTANTS
   // =========================================================================
-  const INDEX_CACHE_KEY = 'fsls_studio_ldb_track_engine_v39';
+  const INDEX_CACHE_KEY = 'fsls_studio_ldb_track_engine_v40';
   const INDEX_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
   const FGDATA_PROJECT = 'flightgear%2Ffgdata';
   const FGDATA_REF = 'next';
@@ -56,7 +56,7 @@
 
   const AIRFRAME_FAMILIES = [
     'B737-MAX', 'B737', 'A320', 'B787', 'B777', 'A350', 'A330/340',
-    'B747', 'B767', 'B757', 'A380', 'MD-11', 'E-JET', 'DASH-8', 'A220', 'CRJ/ATR'
+    'B747', 'B767', 'B757', 'A380', 'MD-11', 'MD-80', 'E-JET', 'DASH-8', 'A220', 'CRJ/ATR'
   ];
 
   // =========================================================================
@@ -191,8 +191,8 @@
     B738: { fam: 'B737', variantKey: '737-800' },
     B739: { fam: 'B737', variantKey: '737-900' },
     B733: { fam: 'B737', variantKey: '737-300' },
-    B734: { fam: 'B737', variantKey: '737-300' },
-    B735: { fam: 'B737', variantKey: '737-300' },
+    B734: { fam: 'B737', variantKey: '737-400' },
+    B735: { fam: 'B737', variantKey: '737-500' },
     // Boeing 787 Dreamliner
     B788: { fam: 'B787', variantKey: '787-8' },
     B789: { fam: 'B787', variantKey: '787-9' },
@@ -207,13 +207,13 @@
     B748: { fam: 'B747', variantKey: '747-8' },
     B752: { fam: 'B757', variantKey: '757-200' },
     B753: { fam: 'B757', variantKey: '757-300' },
-    B762: { fam: 'B767', variantKey: '767-300' },
+    B762: { fam: 'B767', variantKey: '767-200' },
     B763: { fam: 'B767', variantKey: '767-300' },
-    B764: { fam: 'B767', variantKey: '767-300' },
+    B764: { fam: 'B767', variantKey: '767-400' },
     // Airbus A320 Family
     A318: { fam: 'A320', variantKey: 'A318' },
     A319: { fam: 'A320', variantKey: 'A319' },
-    A19N: { fam: 'A320', variantKey: 'A319' },
+    A19N: { fam: 'A320', variantKey: 'A319neo' },
     A320: { fam: 'A320', variantKey: 'A320-CFM' },
     A20N: { fam: 'A320', variantKey: 'A320neo-CFM' },
     A321: { fam: 'A320', variantKey: 'A321' },
@@ -224,8 +224,8 @@
     // Airbus Widebodies
     A332: { fam: 'A330/340', variantKey: 'A330-200' },
     A333: { fam: 'A330/340', variantKey: 'A330-300' },
-    A338: { fam: 'A330/340', variantKey: 'A330-200' },
-    A339: { fam: 'A330/340', variantKey: 'A330-300' },
+    A338: { fam: 'A330/340', variantKey: 'A330-800' },
+    A339: { fam: 'A330/340', variantKey: 'A330-900' },
     A346: { fam: 'A330/340', variantKey: 'A340-600' },
     A359: { fam: 'A350', variantKey: 'A350-900' },
     A35K: { fam: 'A350', variantKey: 'A350-1000' },
@@ -235,9 +235,9 @@
     E75S: { fam: 'E-JET', variantKey: 'E175' },
     E75L: { fam: 'E-JET', variantKey: 'E175' },
     E190: { fam: 'E-JET', variantKey: 'E190' },
-    E290: { fam: 'E-JET', variantKey: 'E190' },
+    E290: { fam: 'E-JET', variantKey: 'E190-E2' },
     E195: { fam: 'E-JET', variantKey: 'E195' },
-    E295: { fam: 'E-JET', variantKey: 'E195' },
+    E295: { fam: 'E-JET', variantKey: 'E195-E2' },
     // De Havilland Dash 8 / Q-Series
     DH8A: { fam: 'DASH-8', variantKey: 'Q100' },
     DH8B: { fam: 'DASH-8', variantKey: 'Q200' },
@@ -251,9 +251,9 @@
     AT75: { fam: 'CRJ/ATR', variantKey: 'ATR72' },
     AT76: { fam: 'CRJ/ATR', variantKey: 'ATR72' },
     MD11: { fam: 'MD-11', variantKey: 'MD-11' },
-    MD82: { fam: 'A320', variantKey: 'MD-80' },
-    MD83: { fam: 'A320', variantKey: 'MD-80' },
-    MD88: { fam: 'A320', variantKey: 'MD-80' }
+    MD82: { fam: 'MD-80', variantKey: 'MD-80' },
+    MD83: { fam: 'MD-80', variantKey: 'MD-80' },
+    MD88: { fam: 'MD-80', variantKey: 'MD-80' }
   };
 
   // =========================================================================
@@ -281,7 +281,7 @@
     { repo: 'LincolnWorks-FlightGear/747-8i',          fam: 'B747',     branches: ['master'] },
     { repo: 'dogsaysmoo/767-300',                      fam: 'B767',     branches: ['main']   },
     { repo: 'Octal450/MD-11',                          fam: 'MD-11',    branches: ['master'] },
-    { repo: 'Octal450/MD-80',                          fam: 'A320',     branches: ['master'] },
+    { repo: 'Octal450/MD-80',                          fam: 'MD-80',     branches: ['master'] },
     { repo: 'FGMEMBERS/757-200',                       fam: 'B757',     branches: ['master'] },
     { repo: 'FGMEMBERS/A380-omega',                    fam: 'A380',     branches: ['master'] },
     { repo: 'FGMEMBERS/CRJ700-family',                 fam: 'CRJ/ATR',  branches: ['master'] },
@@ -608,6 +608,14 @@
     return { fam, variantKey };
   }
 
+  function catalogVariant(entry, path) {
+    const hint = entry.repo + ' ' + path;
+    const folder = path.match(/liveries[-_](\d+)(?!\d)/i)?.[1];
+    if (entry.fam === 'B777' && ['200','300'].includes(folder)) return '777-' + folder;
+    if (entry.fam === 'B737-MAX' && ['7','8','9','10'].includes(folder)) return '737-MAX-' + folder;
+    return extractVariantKey(hint);
+  }
+
   function extractVariantKey(text) {
     const s = (text || '').toLowerCase();
     if (/737[-_\s]?max[-_\s]?10|max[-_\s]?10|737[-_\s]?10\b|7m10|b3xm/i.test(s)) return '737-MAX-10';
@@ -679,6 +687,7 @@
     if (/^(a330|a340|330|332|333|338|339|342|343|345|346)/i.test(low)) return 'A330/340';
     if (/^(a350|350|359|35k)/i.test(low)) return 'A350';
     if (/^(a380|380|388)/i.test(low)) return 'A380';
+    if (/^md-?8[0-8]/i.test(low)) return 'MD-80';
     if (/^(md11|md-11)/i.test(low)) return 'MD-11';
     if (/^(e-?170|e-?175|e-?190|e-?195|e290|e295|e70|e75|e90|e95|erj17|erj19|embraer|e-?jet)/i.test(low)) return 'E-JET';
     if (/^(dh8|dh4|dh3|dh2|dh1|dhc8|dhc-8|dash-?8|q400|q300|q200|q100|qseries)/i.test(low)) return 'DASH-8';
@@ -737,7 +746,7 @@
       const low = (p || '').toLowerCase();
       for (let i = 0; i < aliases.length; i++) {
         const a = aliases[i];
-        if (base.includes(a)) return 100 - i * 8;
+        if (base.includes(a)) return 100 - i * 8 + (base === a + ".xml" || base === a + ".ac" ? 15 : 0);
         if (low.includes(a)) return 75 - i * 8;
       }
       return 0;
@@ -746,7 +755,7 @@
     const rankedXml = xmls.map(x => ({ x, s: scoreFile(x) })).sort((a, b) => b.s - a.s);
     const rankedAc = acs.map(a => ({ a, s: scoreFile(a) })).sort((a, b) => b.s - a.s);
     return {
-      modelXmlPath: (rankedXml[0] && rankedXml[0].s > 0) ? rankedXml[0].x : (xmls[0] || null),
+      modelXmlPath: (rankedXml[0] && rankedXml[0].s > 0) ? rankedXml[0].x : (rankedAc[0]?.s > 0 ? null : xmls[0] || null),
       primary: (rankedAc[0] && rankedAc[0].s > 0) ? rankedAc[0].a : (acs[0] || null),
       ordered: rankedAc.map(r => r.a)
     };
@@ -836,7 +845,7 @@
     }
 
     if (Date.now() > githubRateLimitedUntil) {
-      const primaryBr = branchList[0];
+      for (const primaryBr of branchList) {
       try {
         const ghRes = await fetchWithTimeout(`https://api.github.com/repos/${repo}/git/trees/${primaryBr}?recursive=1`, {}, 9500);
         if (ghRes.status === 403 || ghRes.status === 429) {
@@ -853,6 +862,7 @@
           }
         }
       } catch (_) {}
+      }
     }
     return null;
   }
@@ -919,6 +929,8 @@
         else if (/models\/[^/]+\.ac$/i.test(p)) s += 30;
         if (/787|737|max|a320|a321|a319|a350|a380|777|747|757|767|a330|a340|q400|dhc8|dh8|e195|e190|e175|e170|crj|a220|atr|fuselage|exterior/i.test(low)) s += 25;
         if (/wing|engine|tail|gear|wheel/i.test(low)) s -= 20;
+        if (/human\/|autopush|\/(empty|rat|firetank)\.ac$/i.test(low)) s -= 150;
+        if (/\/(777-200|737-8|cs300)\.ac$/i.test(low)) s += 40;
         return s - p.split('/').length * 2;
       };
       return score(b) - score(a);
@@ -934,7 +946,7 @@
         let s = 0;
         if (/^models\/[^/]+\.xml$/i.test(p)) s += 40;
         if (/a320-200-cfm|a320-200-iae|a320neo|737-max|737-8|737-800|787-9|787-8|787-10|777-300|777-200|q400|dhc8-400|e195|e190|a350|a330|747|757|767|a380|md-11|md-80|crj|atr|cs300|a220/i.test(low)) s += 35;
-        if (/engine|wing|gear|tail|prop|wheel|pylon|flap|slat|rudder|elevator|aileron/i.test(low)) s -= 35;
+        if (/engine|wing|gear|tail|prop|wheel|pylon|flap|slat|rudder|elevator|aileron|eicas|autopush|human\/|-(fo|capt)\.xml/i.test(low)) s -= 100;
         return s - p.split('/').length * 3;
       };
       return score(b) - score(a);
@@ -976,9 +988,9 @@
 
             const parentDir = xmlPath.split('/').slice(-2, -1)[0] || '';
             const cleanName = /liver/i.test(parentDir) ? rawName : `${parentDir} ${rawName}`;
-            const variantKey = extractVariantKey(`${entry.repo} ${xmlPath} ${cleanName}`);
+            const variantKey = catalogVariant(entry, resolvedTexPaths.join(" ") + " " + xmlPath + " " + cleanName);
             const picked = matchVariantModel(variantKey, modelXmlCandidates, acCandidates);
-            const inferredFam = /max|7m7|7m8|7m9|7m10|b38m/i.test(`${entry.repo} ${xmlPath} ${cleanName}`) ? 'B737-MAX' : entry.fam;
+            const inferredFam = entry.fam;
             const primaryTex = texSlots.fuselage || resolvedTexPaths[0];
 
             results.push(tagLiveryWithAirlineHookup({
@@ -1027,9 +1039,9 @@
       const fileName = texPath.split('/').pop().replace(/\.(png|jpg|jpeg|rgb|dds)$/i, '');
       const parentDir = texPath.split('/').slice(-2, -1)[0] || '';
       const cleanName = /liver/i.test(parentDir) ? fileName : `${parentDir} ${fileName}`;
-      const variantKey = extractVariantKey(`${entry.repo} ${texPath}`);
+      const variantKey = catalogVariant(entry, texPath);
       const picked = matchVariantModel(variantKey, modelXmlCandidates, acCandidates);
-      const inferredFam = /max|7m7|7m8|7m9|7m10|b38m/i.test(`${entry.repo} ${texPath}`) ? 'B737-MAX' : entry.fam;
+      const inferredFam = entry.fam;
       results.push(tagLiveryWithAirlineHookup({
         id: `gh:${entry.repo}:${texPath}`,
         source: 'FSLS Studio LDB',
@@ -1354,7 +1366,7 @@
 
       publish(true, true);
       resolveFastReady();
-      if (liveriesList.length > 0) {
+      if (liveriesList.length > 0 && Date.now() > githubRateLimitedUntil) {
         writeCachedIndex({ ts: Date.now(), liveries: liveriesList, repoFiles: repoFileStore, baseCatalog: baseAircraftCatalog });
       }
       return liveriesList;
@@ -1396,7 +1408,7 @@
       const exactIcao = afLow === icaoLow || matchesAirlineToken(afLow, icaoLow);
       const safeIata = iataLow.length === 2 && (afLow === iataLow || new RegExp(`(^|[_\\-\\s])${iataLow}([_\\-\\s]|$)`, 'i').test(afLow));
       const matchedToken = hookupMatch || exactIcao || safeIata || airline.tokens.some(t => matchesAirlineToken(afLow, t));
-      if (!matchedToken) continue;
+      if (!matchedToken || (it.airlineIcao && it.airlineIcao !== airline.icao)) continue;
       if (preferredFam && it.fam !== preferredFam) continue;
 
       // Enforce newest 2017+ Air Canada & 2018+ WestJet liveries in strictModern mode
@@ -2195,7 +2207,9 @@
       const imageSpecs = [];
       const texIndexByBase = new Map();
       const texIndexByPath = new Map();
-      const tryOrder = [matchedTexFile, ...availableTexFiles.filter(f => f !== matchedTexFile).slice(0, 6)];
+      const required = new Set(Object.values(item.texSlots || {}));
+      const tryOrder = [matchedTexFile, ...availableTexFiles.filter(f => f !== matchedTexFile)
+        .sort((a,b) => Number(required.has(b.path)) - Number(required.has(a.path))).slice(0, Math.max(6,required.size))];
       for (const tf of tryOrder) {
         try {
           const buf = await fetchBinaryCached(tf.url);
@@ -2209,7 +2223,7 @@
           }
         } catch (_) {}
       }
-      if (imageSpecs.length === 0) throw new Error('Unable to decode livery texture');
+      if (!texIndexByPath.has(matchedTexFile.path)) throw new Error('Missing primary livery texture');
       const primaryTexIdx = 0;
 
       const slotTexIdx = { fuselage: primaryTexIdx };
@@ -2222,9 +2236,9 @@
         const idx = texIndexByPath.get(tf.path);
         if (idx === undefined) continue;
         const nm = (tf.name || '').toLowerCase();
-        if (!slotTexIdx.engine && /engine|nacelle|cfm|iae|leap|pw|ge|rr/.test(nm)) slotTexIdx.engine = idx;
-        if (!slotTexIdx.wing && /wing|sharklet|winglet/.test(nm)) slotTexIdx.wing = idx;
-        if (!slotTexIdx.tail && /tail|fin|vstab/.test(nm)) slotTexIdx.tail = idx;
+        if (slotTexIdx.engine === undefined && /engine|nacelle|cfm|iae|leap|(?:^|[^a-z])(?:pw|ge|rr)(?![a-z])/.test(nm)) slotTexIdx.engine = idx;
+        if (slotTexIdx.wing === undefined && /wing|sharklet|winglet/.test(nm)) slotTexIdx.wing = idx;
+        if (slotTexIdx.tail === undefined && /tail|fin|vstab/.test(nm)) slotTexIdx.tail = idx;
       }
 
       const baseTreeFiles = item.host === 'github'
@@ -2637,19 +2651,20 @@
     return new Uint8Array(await blob.arrayBuffer());
   }
 
-  async function compileBrandedAirframeToGlb(airline, preferredFam = null) {
+  async function compileBrandedAirframeToGlb(airline, preferredFam = null, variant = null) {
     const fam = preferredFam || airline.defaultFam || 'A320';
-    const cacheKey = `branded:${airline.icao}:${fam}`;
+    const cacheKey = `branded:${airline.icao}:${fam}:${variant || ""}`;
     const cached = compiledGlbUrlCache.get(cacheKey);
     if (cached) return cached;
 
     const allBases = Object.values(baseAircraftCatalog);
-    const famBase = allBases.find(b => b.fam === fam)
-      || allBases.find(b => (airline.operatedFams || []).includes(b.fam))
-      || allBases[0];
+    const bases = allBases.filter(b => b.fam === fam);
+    const famBase = bases.find(b => variant && [...(b.modelXmlCandidates || []),...(b.acPaths || [])]
+      .some(path => extractVariantKey(path.split('/').pop()) === variant)) || bases[0];
     if (!famBase) throw new Error(`No base airframe indexed for ${fam}`);
 
-    const assembled = await assembleFlightGearGithubModel(famBase);
+    const picked = matchVariantModel(variant, famBase.modelXmlCandidates, famBase.acPaths);
+    const assembled = await assembleFlightGearGithubModel({...famBase, acPath:picked.primary, modelXmlPath:picked.modelXmlPath});
     const objs = sanitizeAirframeObjects(assembled.objects, assembled.materials, assembled.hiddenSelectObjects);
 
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -2798,7 +2813,7 @@
 
   const FslsStudioLdb = {
     conceptJet,
-    version: '3.9.0-LDB-TRACK',
+    version: '4.0.0-LDB-TRACK',
 
     /**
      * Initialize the FSLS Studio LDB catalog (resolves fast once Phase 1A or IndexedDB cache is ready).
@@ -2862,7 +2877,7 @@
 
       // Tier 1: Check FSLS LDB Firebase Realtime Database
       const ldbHit = findLdbEntry(airline, fam);
-      if (ldbHit && /^https:\/\//i.test(ldbHit.glbUrl)) {
+      if (!query.skipCloud && ldbHit && (!ldbHit.fam || ldbHit.fam === (fam || airline.defaultFam)) && (!variantKey || !ldbHit.variantKey || variantKey === ldbHit.variantKey) && /^https:\/\//i.test(ldbHit.glbUrl)) {
         return {
           url: ldbHit.glbUrl,
           blob: null,
@@ -2879,10 +2894,12 @@
       }
 
       // Tier 2: Compile top-tier matched livery & 3D airframe
+      const attempted = new Set();
       const tryCandidates = async (strictModernFlag) => {
         const candidates = findLiveries({ airline, fam, variantKey, strictModern: strictModernFlag });
-        for (const item of candidates.slice(0, 6)) {
+        for (const item of candidates.filter(i => !attempted.has(i.id) && (!variantKey || !i.variantKey || i.variantKey === variantKey)).slice(0, 6)) {
           try {
+            attempted.add(item.id);
             const compiled = await compileLiveryToGlb(item);
             return { ...compiled, airline };
           } catch (_) {}
@@ -2896,15 +2913,17 @@
         res = await tryCandidates(true);
       }
 
+      if (!res) res = await tryCandidates(false);
+
       // Tier 3: Branded authentic livery onto real 3D airframe (newest ACA/WJA/Porter or fallback)
       if (!res) {
         try {
-          const branded = await compileBrandedAirframeToGlb(airline, fam || airline.defaultFam);
+          const branded = await compileBrandedAirframeToGlb(airline, fam || airline.defaultFam, variantKey);
           return { ...branded, airline, source: 'Branded airframe (fallback)' };
         } catch (_) {}
       }
 
-      if (!res) res = await tryCandidates(false);
+
       if (!res) throw new Error(`No 3D aircraft model available for ${airline.icao} (${fam || 'any'})`);
       return res;
     },
