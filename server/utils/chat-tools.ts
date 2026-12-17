@@ -29,7 +29,7 @@ export async function runChatTool(tool: 'web' | 'image', provider: Provider, key
     ? 'https://api.openai.com/v1/' + (image ? 'images/generations' : 'responses')
     : 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   const body = useOpenAI
-    ? image ? { model: 'gpt-image-1', prompt, size: '1024x1024', quality: 'low', output_format: 'jpeg' }
+    ? image ? { model: 'gpt-image-2.5-flare', prompt, size: '1024x1024', quality: 'low', output_format: 'jpeg' }
       : { model: process.env.OPENAI_MODEL_MEDIUM || 'gpt-6.2-sol', input: prompt, instructions: instruction, tools: [{ type: 'web_search' }], tool_choice: 'required', store: false }
     : { contents: [{ parts: [{ text: prompt }] }], ...(image ? { generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }
       : { systemInstruction: { parts: [{ text: instruction }] }, tools: [{ google_search: {} }] }) };
