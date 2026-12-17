@@ -7,7 +7,7 @@ export type Provider = typeof providers[number];
 export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini' } as const;
 export type RichCard = { kind: 'highlights' | 'comparison' | 'references'; title: string; rows: { label: string; value: string }[] };
 export type PhotoEmbed = { caption: string; thumbnail: string; source: string; credit: string; license: string; licenseUrl?: string };
-export type Message = { canvas?: { filename: string; source: string; model: string }; role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level; provider?: Exclude<Provider, 'auto'>; cards?: RichCard[]; photos?: PhotoEmbed[] };
+export type Message = { canvas?: { files?: { filename: string; source: string }[]; filename: string; source: string; model: string }; role: 'user' | 'assistant'; content: string; imageId?: string; level?: Level; provider?: Exclude<Provider, 'auto'>; cards?: RichCard[]; photos?: PhotoEmbed[] };
 export type ChatSummary = { id: string; title: string; updatedAt: string };
 export type Conversation = ChatSummary & { messages: Message[] };
 
@@ -20,3 +20,4 @@ export async function chatApi<T>(path: string, options?: RequestInit): Promise<T
   }
   return response.json() as Promise<T>;
 }
+
