@@ -19,6 +19,7 @@ function withSources(text: string, sources: Source[]) {
 }
 
 export async function runChatTool(tool: 'web' | 'image', provider: Provider, keys: { openai?: string; gemini?: string }, prompt: string): Promise<ToolReply> {
+  if (provider === 'claude' || (!keys.openai && !keys.gemini)) throw failure('Choose Gemini or ChatGPT for images and web search.');
   const useOpenAI = provider === 'openai' || (provider === 'auto' && !!keys.openai);
   const selected = useOpenAI ? 'openai' : 'gemini';
   const answer: Message = { role: 'assistant', content: '', provider: selected };

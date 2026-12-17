@@ -4,7 +4,8 @@ import { findAircraftPhotos } from './commons';
 import { askGemini } from './gemini';
 import { modelProfiles, recentContext } from './model';
 import { askOpenAI, OpenAIUnavailable } from './openai';
-import { parseReply, wantsPhotos } from './reply-format';
+import { askClaude, canFallback, claudeError } from './claude';
+import { parseReply, replyFormat, wantsPhotos } from './reply-format';
 
 export type ProviderRequest = {
   input: Pick<Message, 'role' | 'content'>[];
@@ -15,6 +16,10 @@ export type ProviderRequest = {
 };
 
 export function chatProviderKeys(provider: Provider) {
+  const claude = process.env.ANTHROPIC_API_KEY?.trim();
+  if (provider === 'claude' && !claude) {
+    throw createError({ statusCode: 503, data: { detail: 'Claude is not configured. Add ANTHROPIC_API_KEY or choose Auto.' } });
+  }
   const openai = process.env.OPENAI_API_KEY?.trim() || process.env.OPEN_API_KEY?.trim();
   const gemini = process.env.GEMINI_API_KEY?.trim();
   if ((provider === 'openai' && !openai) || (provider === 'gemini' && !gemini)) {
@@ -24,18 +29,19 @@ export function chatProviderKeys(provider: Provider) {
       : `${name} isn’t available. Select Auto or another provider.`;
     throw createError({ statusCode: 503, data: { detail } });
   }
-  if (!openai && !gemini) {
+  if (!openai && !gemini && !claude) {
     const detail = import.meta.dev
       ? 'Add OPENAI_API_KEY or GEMINI_API_KEY to the local environment variables and restart the preview.'
       : 'FSLS AI has not been configured to reply yet. Please try again later.';
     throw createError({ statusCode: 503, data: { detail } });
   }
-  return { openai, gemini };
+  return { openai, gemini, claude };
 }
 
 import { ldbContext } from './ldb';
 
 export async function generateReply(keys: ReturnType<typeof chatProviderKeys>, messages: Message[], level: Level, image?: string, provider: Provider = 'auto'): Promise<Message> {
+  const useClaude = provider === 'claude' || (provider === 'auto' && keys.claude && (level === 'high' || (!keys.openai && !keys.gemini)));
   const profile = modelProfiles[level];
   const input = recentContext(messages, profile.context);
   const project = messages.findLast(m => m.canvas)?.canvas;
@@ -61,6 +67,17 @@ Owner-verified FSLS business facts:\n${notes || 'No further facts have been supp
   let used: Exclude<Provider, 'auto'> = provider === 'gemini' || !keys.openai ? 'gemini' : 'openai';
   try {
     async function complete() {
+      if (useClaude && keys.claude) {
+        try {
+          const raw = await askClaude(keys.claude, instructions, input, replyFormat.schema, level,
+            level === 'high' ? 8192 : level === 'medium' ? 4096 : 2048, image);
+          const parsed = parseReply(raw);
+          used = 'claude';
+          return parsed;
+        } catch (error) {
+          if (provider !== 'auto' || !canFallback(error) || (!keys.openai && !keys.gemini)) throw claudeError(error);
+        }
+      }
       if (used === 'openai' && keys.openai) {
         try {
           return await askOpenAI(keys.openai, { ...request, timeout: provider === 'auto' && keys.gemini ? 12000 : 25000 });
