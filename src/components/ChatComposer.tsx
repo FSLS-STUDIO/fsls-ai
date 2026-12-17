@@ -1,5 +1,5 @@
 import { LdbBrowser } from './LdbBrowser';
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Code2, Globe, MessageCircle, Palette, ArrowUp, ChevronDown, Cpu, Gauge, ImagePlus, LoaderCircle, LockKeyhole, RotateCcw, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,9 @@ type Props = {
 };
 
 export function ChatComposer({ composer, draft, setDraft, image, setFile, clearImage, processing, tool, setTool, mode, setMode, provider, setProvider, user, sessionLoading, busy, canSend, failed, error, send }: Props) {
+  useEffect(() => {
+    if (provider === 'claude' && (tool === 'web' || tool === 'image')) setProvider('auto');
+  }, [provider, tool, setProvider]);
   const input = useRef<HTMLInputElement>(null);
   return (
     <footer className="shrink-0 px-4 pb-3 pt-2 sm:px-8 sm:pb-4">
@@ -47,7 +50,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
               ['chat', 'Chat', MessageCircle], ['code', 'Code', Code2], ['web', 'Web search', Globe], ['image', 'Image', Palette]
             ] as const).map(([id, label, Icon]) => (
               <button key={id} type="button" aria-pressed={id === tool} disabled={busy || processing || (!!image && id !== 'chat')}
-                onClick={() => { setTool(id); composer.current?.focus(); }}
+                onClick={() => { if (provider === 'claude' && (id === 'web' || id === 'image')) setProvider('auto'); setTool(id); composer.current?.focus(); }}
                 className="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-2 text-xs font-semibold text-slate-400 hover:bg-white/5 aria-pressed:bg-cyan-300/15 aria-pressed:text-cyan-200 disabled:opacity-50 sm:px-3">
                 <Icon size={14}/>{label}
               </button>
@@ -61,21 +64,22 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
           <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tool === 'code' ? 'Describe your software, ask for a review or revise the project…' : tool === 'web' ? 'What should I look up?' : tool === 'image' ? 'Describe an image, style and setting…' : 'Message FSLS AI…'} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-48 min-h-12 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
           <div className="flex flex-wrap items-center gap-2 px-0.5">
             {user && tool === 'chat' && <><input ref={input} aria-label="Upload image" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) setFile(file); event.currentTarget.value = ''; }} /><button type="button" disabled={busy || processing} onClick={() => input.current?.click()} aria-label="Attach image" title="Attach JPG, PNG, or WebP" className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[var(--runway)] hover:bg-[var(--ice)] disabled:opacity-60">{processing ? <LoaderCircle size={17} className="motion-safe:animate-spin" /> : <ImagePlus size={17} />}</button></>}
-            {user && <div className="relative flex items-center text-[var(--muted-ink)]" title="Auto tries ChatGPT first and uses Gemini if needed. Choose a provider to use it exclusively.">
+            {user && <div className="relative flex items-center text-[var(--muted-ink)]" title="Auto uses Gemini for routine code and prefers Claude for deep reasoning when configured.">
               <Cpu size={14} className="pointer-events-none absolute left-2.5" />
               <select aria-label="AI provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
                 <option value="auto">Auto provider</option><option value="openai">{tool === 'code' ? 'Codex' : 'ChatGPT'}</option><option value="gemini">Gemini</option>
+                {(tool === 'code' || tool === 'chat') && <option value="claude">Claude Sonnet 5.5</option>}
               </select>
               <ChevronDown size={12} className="pointer-events-none absolute right-2" />
             </div>}
             <div className="relative flex items-center text-[var(--muted-ink)]" title={descriptions[mode]}>
               <Gauge size={15} className="pointer-events-none absolute left-2.5" />
               <select aria-label="AI model level" value={mode} onChange={(event) => setMode(event.target.value as Mode)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-7 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
-                <option value="auto">Auto level</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+                <option value="auto">Auto level</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High · Deep reasoning</option>
               </select>
               <ChevronDown size={13} className="pointer-events-none absolute right-2" />
             </div>
-            <span className="hidden truncate text-[11px] text-[var(--muted-ink)] sm:inline">{descriptions[mode]}</span>
+            <span className="hidden truncate text-[11px] text-[var(--muted-ink)] sm:inline">{provider === 'claude' ? (mode === 'high' ? 'Claude · Deep reasoning' : 'Claude · Select High for deep reasoning') : tool === 'code' && provider === 'auto' ? 'Gemini for routine code · Claude preferred on High' : descriptions[mode]}</span>
             <div className="ml-auto">
               {user ? <Button type="submit" size="icon" aria-label="Send message" disabled={!canSend} className="size-9 rounded-lg bg-[var(--runway)] text-[#082233] hover:bg-[var(--runway-hover)]"><ArrowUp size={19} /></Button> : !sessionLoading && <Button asChild className="h-9 gap-1.5 rounded-lg bg-[var(--runway)] px-2.5 text-xs font-bold text-[#082233] hover:bg-[var(--runway-hover)] sm:px-3.5"><Link to="/auth/sign-up"><LockKeyhole size={14} /> Sign up to chat</Link></Button>}
             </div>
