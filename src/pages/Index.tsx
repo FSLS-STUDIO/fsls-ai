@@ -62,6 +62,9 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
   });
   const messages = thread.data?.messages ?? [];
   const lastCanvas = messages.map(message => !!message.canvas).lastIndexOf(true);
+  useEffect(() => {
+    if (lastCanvas >= 0 && messages.at(-1)?.canvas) setTool('code');
+  }, [active, lastCanvas]);
   const busy = reply.isPending;
   const canSend = !!user && !busy && !processing && !!(draft.trim() || image) && (!active || !!thread.data);
   const showThread = !!active || busy;
@@ -74,6 +77,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     imageTask.current++;
     setProcessing(false);
     setActive(id);
+    setTool('chat');
     setEdited(undefined);
     setDraft('');
     setImage(null);
@@ -156,7 +160,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
           {user ? <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-semibold text-[var(--runway)]"><ShieldCheck size={14} /> Private chat</span> : !sessionLoading && <Button asChild variant="outline" className="h-9 shrink-0 rounded-xl border-[var(--line)] bg-transparent px-3.5 text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)]"><Link to="/auth/sign-in">Sign in</Link></Button>}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {!showThread ? <div className="flex min-h-full items-center"><ChatWelcome choose={(prompt) => { setDraft(prompt); composer.current?.focus(); }} /></div> : <section className="mx-auto w-full max-w-[860px] space-y-5 px-4 py-7 sm:px-8 sm:py-9" aria-label="Conversation">
+          {!showThread ? <div className="flex min-h-full items-center"><ChatWelcome choose={(prompt, nextTool) => { setTool(nextTool); setDraft(prompt); composer.current?.focus(); }} /></div> : <section className="mx-auto w-full max-w-[1100px] space-y-7 px-4 py-7 sm:px-8 sm:py-9" aria-label="Conversation">
             {active && thread.isPending && <p role="status" className="text-sm text-[var(--muted-ink)]">Loading conversation…</p>}
             {thread.isError && <div role="alert" className="fsls-glass rounded-xl p-4 text-sm">Couldn’t load this conversation. <button onClick={() => { void thread.refetch(); }} className="font-bold text-[var(--runway)] hover:underline">Try again</button></div>}
             {messages.map((message, index) => <ChatBubble key={`${active}-${index}`} message={message} busy={busy} onEdit={index === lastCanvas ? setEdited : undefined} />)}
@@ -170,3 +174,4 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     </div>
   );
 }
+
