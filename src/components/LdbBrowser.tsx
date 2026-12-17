@@ -71,6 +71,10 @@ export function LdbBrowser({disabled,remaining,insert}:Props) {
   const description=['FSLS LDB',airline.name,airline.icao,airline.iata,type,fam,types[type]?.variantKey,
     'Palette '+[airline.primary,airline.secondary,airline.accent].filter(Boolean).join(' '),
     model && 'Resolved model '+model.fam+' via '+model.source].filter(Boolean).join(' · ');
+  const current={airline,type,description};
+  const [pin,setPin]=useState<typeof current>();
+  const comparing=pin && (pin.airline.icao!==airline.icao || pin.type!==type);
+  const comparePrompt=pin ? 'Compare these two FSLS LDB selections for a simulator. Discuss palette contrast, visibility at a distance and how to adapt each design to its airframe. Distinguish design suggestions from verified facts.\nA: '+pin.description+'\nB: '+description : '';
   const chat='Explain this aircraft and suggest a simulator livery design. '+description;
   const code='Build an interactive aircraft explorer using fsls-ldb.js with offline lookup, a generic palette study via window.FslsStudioLdb.conceptJet(icao).blob, and online GLB loading. Start with '+description;
   function useSelection(mode:'chat'|'code',text:string) {
@@ -118,6 +122,30 @@ export function LdbBrowser({disabled,remaining,insert}:Props) {
         <select aria-label="Aircraft type" value={type} className="w-full rounded-lg bg-slate-900 p-2 text-sm" onChange={e=>{reset();setType(e.target.value)}}>
           {[true,false].map(match=><optgroup key={String(match)} label={match?'Listed families':'Other families'}>{options.filter(k=>airline.operatedFams.includes(types[k]?.fam||k)===match).map(k=><option key={k} value={k}>{k} · {types[k]?.variantKey || types[k]?.fam || 'Family'}</option>)}</optgroup>)}
         </select>
+        <div className="rounded-xl border border-cyan-300/15 bg-slate-950/60 p-3">
+          {!pin ? <button type="button" className={button} onClick={()=>{setPin(current);search('')}}>Pin for comparison</button> : <>
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm">Livery comparison</strong>
+              <button type="button" className="p-2 text-xs text-cyan-200" onClick={()=>setPin(undefined)}>Clear pin</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[pin,current].map(({airline:a,type:k},i)=><div key={i} className="min-w-0 rounded-lg bg-slate-800 p-2">
+                <span className="text-xs font-semibold text-cyan-300">{i?'B · Current':'A · Pinned'}</span>
+                <p className="break-words text-sm font-bold">{a.name}</p>
+                <p className="text-xs text-slate-300">{a.icao} · {k}</p>
+                <p className="mb-2 text-xs text-slate-400">{types[k]?.variantKey || types[k]?.fam || k}</p>
+                {[a.primary,a.secondary,a.accent].map((color,j)=>color && <div key={j} className="my-1 flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="h-4 w-6 rounded ring-1 ring-white/20" style={{background:color}}/><code>{color}</code>
+                </div>)}
+              </div>)}
+            </div>
+            <div className="mt-3 text-xs text-slate-300" aria-live="polite">
+              {!comparing ? 'Choose another airline or aircraft above to compare with '+pin.airline.name+'.' :
+                <button type="button" className={button+' text-cyan-200'} disabled={disabled||remaining<=comparePrompt.length} onClick={()=>useSelection('chat',comparePrompt)}><MessageCircle size={15}/>Compare in chat</button>}
+              {comparing && remaining<=comparePrompt.length && <p>Shorten the draft to include both selections.</p>}
+            </div>
+          </>}
+        </div>
         <p className="text-xs text-slate-300">{fam} · {airline.operatedFams.includes(fam)?'Listed in LDB':'Outside this airline’s listed families'} · Exact paint and variant may differ.</p>
         {model && <><Aircraft model={model}/><p className="text-xs">{model.label} · {model.source} · {model.fam==='generic' ? 'Generic geometry' : model.variantKey || 'Variant unconfirmed'}</p></>}
         <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy} onClick={load}><Box size={15}/>{busy?'Loading…':'Load 3D model'}</button>
