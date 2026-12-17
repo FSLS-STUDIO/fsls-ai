@@ -44,6 +44,7 @@ export async function codeReply(keys: Keys, provider: Provider, mode: Mode, inpu
   const generation = { provider: activeProvider, model } as const;
   const assistant = forgeModel ? 'forge' : 'fsls';
   const specialization = forgeModel ? [
+    'Start with the outcome or most important finding. For complex changes identify the invariant the patch must preserve, then tie verification to that invariant. Keep routine explanations short.',
     'Read the project files and conversation before proposing edits. Inventory affected interfaces, tests and migrations. Preserve existing behavior and APIs unless the user asks to change them.',
     'For debugging, distinguish observed evidence from hypotheses and name the root cause only when supported. For reviews, report findings by severity with file paths and fixes.',
     'For API and database work, consider authentication, ownership, validation, concurrency, indexing, errors, and backwards-compatible migrations. Ask a focused question if essential evidence is missing.',

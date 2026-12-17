@@ -1,5 +1,5 @@
 import { createError } from 'nitro/h3';
-import { providerNames, type Level, type Message, type Provider } from '../../src/lib/chat';
+import { isResearchAssistant, providerNames, type Level, type Message, type Provider } from '../../src/lib/chat';
 import { findAircraftPhotos } from './commons';
 import { identityAnswer, type Assistant } from './identity';
 import { askGemini, geminiModel } from './gemini';
@@ -32,7 +32,7 @@ export function chatProviderKeys(provider: Provider) {
       : `${name} isn’t available. Select Auto or another provider.`;
     throw createError({ statusCode: 503, data: { detail } });
   }
-  if (provider !== 'aeris' && !openai && !gemini && !claude) {
+  if (!isResearchAssistant(provider) && !openai && !gemini && !claude) {
     const detail = import.meta.dev
       ? 'Add OPENAI_API_KEY or GEMINI_API_KEY to the local environment variables and restart the preview.'
       : 'FSLS AI has not been configured to reply yet. Please try again later.';
