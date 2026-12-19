@@ -13,7 +13,7 @@ import { runChatTool } from '../../utils/chat-tools';
 
 const request = z.object({
   id: z.string().uuid().nullish(),
-  message: z.string().trim().max(4000),
+  message: z.string().trim().max(16000),
   tool: z.enum(['chat', 'web', 'image', 'code']).default('chat'),
   edited: z.string().max(1100000).optional(),
   mode: z.enum(modes).default('auto'),
