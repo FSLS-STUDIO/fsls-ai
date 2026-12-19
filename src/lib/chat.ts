@@ -9,7 +9,7 @@ export function isResearchAssistant(provider: string): provider is ResearchAssis
 }
 export const providers = ['auto', 'openai', 'gemini', 'claude', ...researchAssistants, 'forge'] as const;
 export type Provider = typeof providers[number];
-export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 1 Lite', forge: 'FSLS FORGE 1', radar: 'FSLS RADAR 1 Lite', vector: 'FSLS VECTOR 1 Lite', atlas: 'FSLS ATLAS 1 Lite' } as const;
+export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 1', forge: 'FSLS FORGE 1', radar: 'FSLS RADAR 1', vector: 'FSLS VECTOR 1', atlas: 'FSLS ATLAS 1' } as const;
 export type RichCard = { kind: 'highlights' | 'comparison' | 'references'; title: string; rows: { label: string; value: string }[] };
 export type PhotoEmbed = { caption: string; thumbnail: string; source: string; credit: string; license: string; licenseUrl?: string };
 export type Generation = { provider: 'openai' | 'gemini' | 'claude' | 'llama'; model: string };
