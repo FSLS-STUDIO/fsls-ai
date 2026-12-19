@@ -1,7 +1,7 @@
 import { createError } from 'nitro/h3';
 import type { ProviderReply, ProviderRequest } from './chat-reply';
 import { identityInstructions } from './identity';
-import { modelProfiles } from './model';
+import { modelProfiles, researchTokens } from './model';
 import { parseReply, replyFormat } from './reply-format';
 
 export const geminiModel = () => process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
@@ -19,7 +19,7 @@ export async function askGemini(key: string, { input, instructions, level, image
       systemInstruction: { parts: [{ text: identityInstructions(assistant, {provider:'gemini', model}) + '\n' + instructions }] }, contents,
       generationConfig: {
         responseMimeType: 'application/json', responseJsonSchema: replyFormat.schema,
-        maxOutputTokens: modelProfiles[level].tokens,
+        maxOutputTokens: assistant==='fsls' ? modelProfiles[level].tokens : researchTokens[level],
         ...(model === 'gemini-3.8-flash' && { thinkingConfig: { thinkingLevel: thinking ?? (level === 'high' ? 'medium' : 'low') } }),
       },
     }),

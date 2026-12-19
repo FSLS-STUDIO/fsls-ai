@@ -5,10 +5,10 @@ export type Assistant = 'fsls' | 'forge' | ResearchAssistant;
 export const studio = 'Flight Simulation Live Intelligence Studio (FSLS) is an independent, student-led aviation technology studio founded and led by Evan Deacon. FSLS develops AERIS, FORGE, RADAR, VECTOR and ATLAS within FSLS AI, as well as TRACK and the FSLS Livery Database (LDB). FSLS works across tracking, aircraft visualization, aviation data, simulation, AI and software engineering.';
 export const products = {
   fsls: { name: 'FSLS AI', focus: 'general assistance with aviation and flight simulation' },
-  aeris: { name: providerNames.aeris, focus: 'aviation expertise, research and intelligence, with everyday chat and cited web search' },
+  aeris: { name: providerNames.aeris, focus: 'flagship general intelligence, aviation research, scientific synthesis and strategic planning' },
   forge: { name: providerNames.forge, focus: 'software engineering, programming, debugging and technical problem-solving with a multi-file canvas' },
-  radar: { name: providerNames.radar, focus: 'aviation intelligence, aircraft identification and flight data interpretation' },
-  vector: { name: providerNames.vector, focus: 'flight simulation, virtual aircraft and simulator development and troubleshooting' },
+  radar: { name: providerNames.radar, focus: 'aviation data, aircraft identification and flight intelligence' },
+  vector: { name: providerNames.vector, focus: 'flight simulation engineering, virtual aircraft development and troubleshooting' },
   atlas: { name: providerNames.atlas, focus: 'aerospace research, engineering concepts and cited technical analysis' },
 } satisfies Record<Assistant, { name: string; focus: string }>;
 

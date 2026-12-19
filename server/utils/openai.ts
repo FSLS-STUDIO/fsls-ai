@@ -1,7 +1,7 @@
 import { createError } from 'nitro/h3';
 import type { ProviderReply, ProviderRequest } from './chat-reply';
 import { identityInstructions } from './identity';
-import { modelProfiles } from './model';
+import { modelProfiles, researchTokens } from './model';
 import { parseReply, replyFormat } from './reply-format';
 
 export class OpenAIUnavailable extends Error {}
@@ -20,8 +20,8 @@ export async function askOpenAI(key: string, { input, instructions, level, image
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model, instructions: identityInstructions(assistant, {provider:'openai', model}) + '\n' + instructions, input: visionInput, text: { format: replyFormat },
-        ...(model.startsWith('gpt-6') && { reasoning: { effort: profile.effort } }),
-        max_output_tokens: profile.tokens, store: false,
+        ...(model.startsWith('gpt-6') && { reasoning: { effort: assistant!=='fsls' && level==='high' ? 'medium' : profile.effort } }),
+        max_output_tokens: assistant==='fsls' ? profile.tokens : researchTokens[level], store: false,
       }),
       redirect: 'manual', signal: AbortSignal.timeout(timeout),
     });
