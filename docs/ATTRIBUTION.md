@@ -4,11 +4,11 @@ Flight Simulation Live Intelligence Studio is an independent, student-led studio
 
 | Assistant | Focus | Default generation and fallback |
 | --- | --- | --- |
-| AERIS 1 Lite | Aviation and cited research | Gemini Flash, then OpenAI, with optional hosted Llama |
+| AERIS 1 | Aviation and cited research | Gemini Flash, then OpenAI, with optional hosted Llama |
 | FORGE 1 | Software engineering and multi-file code | Claude Sonnet, then an available configured fallback |
-| RADAR 1 Lite | Flight data interpretation | Gemini Flash, then OpenAI. No live flight feed |
-| VECTOR 1 Lite | Simulation and virtual aircraft | Gemini Flash with medium reasoning for routine tasks, then OpenAI |
-| ATLAS 1 Lite | Aerospace and technical research | OpenAI, then Gemini Flash |
+| RADAR 1 | Flight data interpretation | Gemini Flash, then OpenAI. No live flight feed |
+| VECTOR 1 | Simulation and virtual aircraft | Gemini Flash with medium reasoning for routine tasks, then OpenAI |
+| ATLAS 1 | Aerospace and technical research | OpenAI, then Gemini Flash |
 
 Actual provider and server-selected model are recorded per generation. Source-backed web search is available in Chat and Web search for the four research assistants. The test suite validates routing and behavior using simulated provider responses. It is not a comparative benchmark of live answer quality.
 

@@ -15,7 +15,7 @@ FORGE accepts complete changes to new or changed files. It preserves untouched f
 
 The shared server identity supplies the product, owner, specialization, provider and exact requested model ID to each provider call. New replies record the successful provider and model with the conversation. Catalog-only replies have no generation metadata. Old conversation turns remain readable without it. A narrow set of identity questions uses that server-side information to produce the answer. FORGE and AERIS are FSLS applications built on separately developed model foundations.
 
-An AERIS 1 Lite answer identifying Gemini was consistent with the old production Gemini-first routing. Llama was an optional third generation route and had separate Workers AI settings. Without stored runtime metadata there is no way to prove which model generated an older individual message.
+An AERIS 1 answer identifying Gemini was consistent with the old production Gemini-first routing. Llama was an optional third generation route and had separate Workers AI settings. Without stored runtime metadata there is no way to prove which model generated an older individual message.
 
 ## Regression checks
 
