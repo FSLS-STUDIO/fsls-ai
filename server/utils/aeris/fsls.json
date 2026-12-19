@@ -44,7 +44,7 @@
       "proprietary model",
       "trained model"
     ],
-    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. AERIS 1 Lite combines verified retrieval with configured generation and web search providers. The runtime records which provider and model served each new generated reply. FSLS has not trained independent model weights for this release.",
+    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. AERIS 1 combines verified retrieval with configured generation and web search providers. The runtime records which provider and model served each new generated reply. FSLS has not trained independent model weights for this release.",
     "url": null
   },
   {
@@ -60,7 +60,7 @@
   },
   {
     "id": "radar",
-    "title": "FSLS RADAR 1 Lite",
+    "title": "FSLS RADAR 1",
     "terms": [
       "radar",
       "fsls radar"
@@ -70,7 +70,7 @@
   },
   {
     "id": "vector",
-    "title": "FSLS VECTOR 1 Lite",
+    "title": "FSLS VECTOR 1",
     "terms": [
       "vector",
       "fsls vector"
@@ -80,7 +80,7 @@
   },
   {
     "id": "atlas",
-    "title": "FSLS ATLAS 1 Lite",
+    "title": "FSLS ATLAS 1",
     "terms": [
       "atlas",
       "fsls atlas"
