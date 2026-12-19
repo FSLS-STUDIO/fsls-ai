@@ -54,9 +54,9 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
                 setTool(mode);
                 setDraft([draft.trim(), text].filter(Boolean).join('\n'));
                 composer.current?.focus();
-              }} remaining={4000 - draft.length}/>
+              }} remaining={16000 - draft.length}/>
           </div>}
-          <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tool === 'code' ? 'Describe your software, ask for a review or revise the project…' : tool === 'web' ? 'What should I look up?' : tool === 'image' ? 'Describe an image, style and setting…' : 'Message FSLS AI…'} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-48 min-h-12 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
+          <Textarea ref={composer} aria-label="Message FSLS AI" rows={1} maxLength={16000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={tool === 'code' ? 'Describe your software, ask for a review or revise the project…' : tool === 'web' ? 'What should I look up?' : tool === 'image' ? 'Describe an image, style and setting…' : 'Message FSLS AI…'} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && user) { event.preventDefault(); send(); } }} disabled={busy} className="max-h-48 min-h-12 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-5 shadow-none placeholder:text-[var(--muted-ink)] focus-visible:ring-0 focus-visible:ring-offset-0" />
           <div className="flex flex-wrap items-center gap-2 px-0.5">
             {user && tool === 'chat' && <><input ref={input} aria-label="Upload image" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) setFile(file); event.currentTarget.value = ''; }} /><button type="button" disabled={busy || processing} onClick={() => input.current?.click()} aria-label="Attach image" title="Attach JPG, PNG, or WebP" className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--line)] text-[var(--runway)] hover:bg-[var(--ice)] disabled:opacity-60">{processing ? <LoaderCircle size={17} className="motion-safe:animate-spin" /> : <ImagePlus size={17} />}</button></>}
             {user && <div className="relative flex items-center text-[var(--muted-ink)]">
@@ -64,7 +64,7 @@ export function ChatComposer({ composer, draft, setDraft, image, setFile, clearI
               <select aria-label="FSLS assistant" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} disabled={busy} className="h-9 appearance-none rounded-lg border border-[var(--line)] bg-[var(--paper)] pl-8 pr-6 text-xs font-semibold text-[var(--ink)] focus-visible:outline-cyan-300">
                 <option value="auto">FSLS AI</option>
                 {(tool === 'chat' || tool === 'web') && !image && researchAssistants.map(id => <option key={id} value={id}>{providerNames[id]}</option>)}
-                {(tool === 'chat' || tool === 'code') && !image && <option value="forge">FSLS FORGE 1</option>}
+                {(tool === 'chat' || tool === 'code') && !image && <option value="forge">{providerNames.forge}</option>}
               </select>
               <ChevronDown size={12} className="pointer-events-none absolute right-2" />
             </div>}
