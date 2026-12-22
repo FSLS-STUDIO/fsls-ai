@@ -9,7 +9,7 @@ export function isResearchAssistant(provider: string): provider is ResearchAssis
 }
 export const providers = ['auto', 'openai', 'gemini', 'claude', ...researchAssistants, 'forge'] as const;
 export type Provider = typeof providers[number];
-export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 1', forge: 'FSLS FORGE 1', radar: 'FSLS RADAR 1', vector: 'FSLS VECTOR 1', atlas: 'FSLS ATLAS 1' } as const;
+export const providerNames = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', aeris: 'FSLS AERIS 2', forge: 'FSLS FORGE 2', radar: 'FSLS RADAR 2', vector: 'FSLS VECTOR 2', atlas: 'FSLS ATLAS 2' } as const;
 export type RichCard = { kind: 'highlights' | 'comparison' | 'references'; title: string; rows: { label: string; value: string }[] };
 export type PhotoEmbed = { caption: string; thumbnail: string; source: string; credit: string; license: string; licenseUrl?: string };
 export type Generation = { provider: 'openai' | 'gemini' | 'claude' | 'llama'; model: string };
@@ -20,7 +20,7 @@ export type Conversation = ChatSummary & { messages: Message[] };
 export async function chatApi<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, { cache: 'no-store', ...options });
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
+    const body = await response.json().catch(() => null) as {data?:{detail?:string};statusMessage?:string;statusText?:string}|null;
     const text = body?.data?.detail ?? body?.statusMessage ?? body?.statusText;
     throw new Error(response.status >= 500 && !body?.data?.detail ? 'The service is temporarily unavailable. Please try again.' : text || 'The request could not be completed.');
   }

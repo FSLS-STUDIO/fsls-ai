@@ -44,23 +44,23 @@
       "proprietary model",
       "trained model"
     ],
-    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. AERIS 1 combines verified retrieval with configured generation and web search providers. The runtime records which provider and model served each new generated reply. FSLS has not trained independent model weights for this release.",
+    "text": "AERIS stands for Aviation Expertise, Research & Intelligence System. AERIS 2 combines verified retrieval with configured generation and web search providers. The runtime records which provider and model served each new generated reply. FSLS has not trained independent model weights for this release.",
     "url": null
   },
   {
     "id": "forge",
-    "title": "FSLS FORGE 1",
+    "title": "FSLS FORGE 2",
     "terms": [
       "forge",
       "fsls forge",
       "software engineering assistant"
     ],
-    "text": "FORGE 1 is FSLS’s software engineering and coding assistant. It works with the supplied conversation and canvas files for planning, debugging, review and implementation. It does not have direct repository access or a server-side code execution tool.",
+    "text": "FORGE 2 is FSLS’s software engineering and coding assistant. It works with the supplied conversation and canvas files for planning, debugging, review and implementation. It does not have direct repository access or a server-side code execution tool.",
     "url": null
   },
   {
     "id": "radar",
-    "title": "FSLS RADAR 1",
+    "title": "FSLS RADAR 2",
     "terms": [
       "radar",
       "fsls radar"
@@ -70,7 +70,7 @@
   },
   {
     "id": "vector",
-    "title": "FSLS VECTOR 1",
+    "title": "FSLS VECTOR 2",
     "terms": [
       "vector",
       "fsls vector"
@@ -80,7 +80,7 @@
   },
   {
     "id": "atlas",
-    "title": "FSLS ATLAS 1",
+    "title": "FSLS ATLAS 2",
     "terms": [
       "atlas",
       "fsls atlas"

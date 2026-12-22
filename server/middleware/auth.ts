@@ -14,5 +14,6 @@ export default defineHandler(async (event) => {
   if (!session?.user?.id || !session.user.emailVerified) {
     throw createError({ statusCode: 401, statusMessage: 'Sign in with a verified email to continue' });
   }
+  event.context.verifiedUser = session.user;
   event.context.userId = session.user.id;
 });

@@ -1,10 +1,10 @@
 # FSLS AERIS
 
-Aviation Expertise, Research & Intelligence System is an FSLS-owned retrieval and chat prototype. AERIS 1 uses the configured Gemini provider for everyday replies, then OpenAI if needed. The optional Meta Llama 3.3 70B fallback uses Cloudflare Workers AI. FSLS owns the application and its original knowledge records. This release contains no FSLS-trained weights.
+Aviation Expertise, Research & Intelligence System is an FSLS-owned retrieval and chat prototype. AERIS 2 uses the configured Gemini provider for everyday replies, then OpenAI if needed. The optional Meta Llama 3.3 70B fallback uses Cloudflare Workers AI. FSLS owns the application and its original knowledge records. This release contains no FSLS-trained weights.
 
 ## Architecture and activation
 
-Select **AERIS 1** in Chat or Web search. Explicit requests to search and common time-sensitive terms trigger provider-backed search. Web search mode forces cited search, with Gemini first and OpenAI as fallback. The existing Nitro API verifies the user's Neon session and email, checks request origin, and scopes history to the owner. AERIS uses the shared atomic limit of 40 attempts per UTC day and a two-second cooldown. It adds no tables. Its text-only route shares the existing conversation response and saves each completed turn once. Gemini, OpenAI and Claude keep their own routes.
+Select **AERIS 2** in Chat or Web search. Explicit requests to search and common time-sensitive terms trigger provider-backed search. Web search mode forces cited search, with Gemini first and OpenAI as fallback. The existing Nitro API verifies the user's Neon session and email, checks request origin, and scopes history to the owner. AERIS uses the FSLS AI 2 plan ledger. Free defaults to 40 saved messages per UTC day with a two-second cooldown. See PLATFORM.md. Its text-only route shares the existing conversation response and saves each completed turn once. Gemini, OpenAI and Claude keep their own routes.
 
 AERIS uses the existing server-side Gemini and OpenAI keys to answer and search. Without those keys, it can still surface catalog matches. To enable the optional Llama generation fallback, set the following in the production Worker's **Runtime variables and secrets**.
 

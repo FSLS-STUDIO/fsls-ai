@@ -77,7 +77,7 @@ export function LdbBrowser({disabled,remaining,insert}:Props) {
   const comparePrompt=pin ? 'Compare these two FSLS LDB selections for a simulator. Discuss palette contrast, visibility at a distance and how to adapt each design to its airframe. Distinguish design suggestions from verified facts.\nA: '+pin.description+'\nB: '+description : '';
   const chat='Explain this aircraft and suggest a simulator livery design. '+description;
   const code='Build an interactive aircraft explorer using fsls-ldb.js with offline lookup, a generic palette study via window.FslsStudioLdb.conceptJet(icao).blob, and online GLB loading. Start with '+description;
-  function useSelection(mode:'chat'|'code',text:string) {
+  function applySelection(mode:'chat'|'code',text:string) {
     dialog.current?.close();
     insert(mode,text);
   }
@@ -156,7 +156,7 @@ export function LdbBrowser({disabled,remaining,insert}:Props) {
             </div>
             <div className="mt-3 text-xs text-slate-300" aria-live="polite">
               {!comparing ? 'Choose another airline or aircraft above to compare with '+pin.airline.name+'.' :
-                <button type="button" className={button+' text-cyan-200'} disabled={disabled||remaining<=comparePrompt.length} onClick={()=>useSelection('chat',comparePrompt)}><MessageCircle size={15}/>Compare in chat</button>}
+                <button type="button" className={button+' text-cyan-200'} disabled={disabled||remaining<=comparePrompt.length} onClick={()=>applySelection('chat',comparePrompt)}><MessageCircle size={15}/>Compare in chat</button>}
               {comparing && remaining<=comparePrompt.length && <p>Shorten the draft to include both selections.</p>}
             </div>
           </>}
@@ -168,8 +168,8 @@ export function LdbBrowser({disabled,remaining,insert}:Props) {
           {model && <button type="button" className={button} onClick={()=>download(airline.icao+'-'+(model.variantKey||model.fam)+'.glb',model.blob!)}><Download size={15}/>GLB</button>}</div>
         <p role="status" className="text-xs text-cyan-200">{status || '3D uses online repositories. Check asset licenses before reuse.'}</p>
       </div>
-      <div className="mt-4 flex gap-2"><button type="button" className={button} disabled={disabled||remaining<=chat.length} onClick={()=>useSelection('chat',chat)}><MessageCircle size={15}/>Ask in chat</button>
-        <button type="button" className={button+' text-cyan-300'} disabled={disabled||remaining<=code.length} onClick={()=>useSelection('code',code)}><Code2 size={15}/>Build with LDB</button></div>
+      <div className="mt-4 flex gap-2"><button type="button" className={button} disabled={disabled||remaining<=chat.length} onClick={()=>applySelection('chat',chat)}><MessageCircle size={15}/>Ask in chat</button>
+        <button type="button" className={button+' text-cyan-300'} disabled={disabled||remaining<=code.length} onClick={()=>applySelection('code',code)}><Code2 size={15}/>Build with LDB</button></div>
       {remaining<=Math.max(chat.length,code.length) && <p>Shorten your draft to add this selection.</p>}
     </dialog>
   </>

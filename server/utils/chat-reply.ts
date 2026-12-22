@@ -1,3 +1,4 @@
+import type {Meter,Routing} from './meter';
 import { createError } from 'nitro/h3';
 import { isResearchAssistant, providerNames, type Level, type Message, type Provider } from '../../src/lib/chat';
 import { findAircraftPhotos } from './commons';
@@ -16,6 +17,7 @@ export type ProviderRequest = {
   timeout: number;
   assistant?: Assistant;
   thinking?: Level;
+  record?:Meter;
 };
 
 export function chatProviderKeys(provider: Provider) {
@@ -38,7 +40,7 @@ export function chatProviderKeys(provider: Provider) {
       : 'FSLS AI has not been configured to reply yet. Please try again later.';
     throw createError({ statusCode: 503, data: { detail } });
   }
-  return { openai, gemini, claude };
+  return { openai, gemini, claude } as Routing & {openai?:string;gemini?:string;claude?:string};
 }
 
 import { ldbContext } from './ldb';
@@ -81,15 +83,15 @@ ${photoRequested ? 'If the customer asked to find real reference photos of an ai
 ${ldbContext(input.slice(-4).map(m => m.content).join(' '))}
 Owner-verified FSLS business facts:\n${notes || 'No further facts have been supplied.'}`;
 
-  const request = { input, instructions, level, image };
+  const request = { input, instructions: instructions+'\n'+(keys.personal||''), level, image,record:keys.record };
   let used: Exclude<Provider, 'auto'> = provider === 'gemini' || !keys.openai ? 'gemini' : 'openai';
   try {
     async function complete() {
       if (useClaude && keys.claude) {
         try {
-          const chatInstructions = instructions + '\nReturn a JSON object with answer (Markdown string), photoQuery (empty string if unnecessary), and cards (array of {kind, title, rows: [{label, value}]} or []). Put the full answer in answer.';
+          const chatInstructions = request.instructions + '\nReturn a JSON object with answer (Markdown string), photoQuery (empty string if unnecessary), and cards (array of {kind, title, rows: [{label, value}]} or []). Put the full answer in answer.';
           const raw = await askClaude(keys.claude, chatInstructions, input, null, level,
-            level === 'high' ? 8192 : level === 'medium' ? 4096 : 2048, image);
+            level === 'high' ? 8192 : level === 'medium' ? 4096 : 2048, image,'fsls',claudeModel,keys.record);
           const parsed = readClaudeChat(raw);
           used = 'claude';
           return parsed;
@@ -110,7 +112,7 @@ Owner-verified FSLS business facts:\n${notes || 'No further facts have been supp
     const result = await complete();
     if ('refusal' in result) return { role: 'assistant', content: result.refusal, level, provider: used };
     const { answer, photoQuery, cards } = result;
-    const generation = { provider: used as 'gemini' | 'claude' | 'openai', model: used === 'claude' ? claudeModel : used === 'gemini' ? geminiModel() : profile.model() };
+    const generation = { provider: used as 'gemini' | 'claude' | 'openai', model: (used as Provider) === 'claude' ? claudeModel : used === 'gemini' ? geminiModel() : profile.model() };
     const identity = identityAnswer(messages.at(-1)?.content || '', 'fsls', generation);
     if (identity) return { role: 'assistant', level, provider: used, content: identity, generation };
     const photos = photoQuery ? await findAircraftPhotos(photoQuery) : [];

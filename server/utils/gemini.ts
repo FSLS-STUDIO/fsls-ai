@@ -6,7 +6,7 @@ import { parseReply, replyFormat } from './reply-format';
 
 export const geminiModel = () => process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
 
-export async function askGemini(key: string, { input, instructions, level, image, timeout, assistant = 'fsls', thinking }: ProviderRequest): Promise<ProviderReply> {
+export async function askGemini(key: string, { record,input, instructions, level, image, timeout, assistant = 'fsls', thinking }: ProviderRequest): Promise<ProviderReply> {
   const model = geminiModel();
   const contents = input.map(({ role, content }, index) => ({
     role: role === 'assistant' ? 'model' : 'user',
@@ -29,7 +29,7 @@ export async function askGemini(key: string, { input, instructions, level, image
     console.error('FSLS AI: Gemini request failed', response.status);
     throw new Error('Gemini request failed');
   }
-  const data = await response.json() as {
+  const data = await response.json().then(d=>{record?.('gemini',d);return d;}) as {
     promptFeedback?: { blockReason?: string };
     candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
   };
