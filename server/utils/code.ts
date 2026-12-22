@@ -59,7 +59,7 @@ export async function codeReply(keys: Keys, provider: Provider, mode: Mode, inpu
     'Support defensive security reviews and remediation. Do not develop exploits, reproduce vulnerabilities, enable unauthorized access, or build autonomous offensive tools.',
     'For implementation provide a coherent multi-file patch and how to verify it. Never claim to have inspected a repository beyond supplied files or to have run builds or tests.',
   ].join(' ') : '';
-  const instructions = (claude ? '' : identityInstructions(assistant, generation)) + '\n' + specialization + '\n' + baseInstructions + '\n' + ldbContext(input.slice(-6).map(m => m.content).join(' ') + (files.some(f => f.source.includes('fsls-ldb.js')) ? ' LDB' : ''), true);
+  const instructions = (claude ? '' : identityInstructions(assistant, generation)) + '\n' + specialization + '\n' + baseInstructions + '\n' + (keys.personal||'') + '\n' + ldbContext(input.slice(-6).map(m => m.content).join(' ') + (files.some(f => f.source.includes('fsls-ldb.js')) ? ' LDB' : ''), true);
   const prompt = JSON.stringify({
     conversation: forgeModel ? workingContext(input,deep) : recentContext(input, 31),
     report,
@@ -77,7 +77,7 @@ export async function codeReply(keys: Keys, provider: Provider, mode: Mode, inpu
   };
   async function generate() {
     if (claude) return askClaude(keys.claude!, instructions, [{role:'user', content:prompt}], schema, effort,
-      deep ? (forgeModel ? 20000 : 16000) : mode === 'low' ? 4096 : 10000, undefined, assistant, model);
+      deep ? (forgeModel ? 20000 : 16000) : mode === 'low' ? 4096 : 10000, undefined, assistant, model, keys.record);
     const headers = new Headers({ 'content-type': 'application/json' });
     if (openai) headers.set('authorization', 'Bearer ' + keys.openai);
     else headers.set('x-goog-api-key', keys.gemini!);
@@ -86,7 +86,7 @@ export async function codeReply(keys: Keys, provider: Provider, mode: Mode, inpu
       return codeReply(keys, 'claude', mode, input, edited).then(answer=>({fallback:answer}));
     }
     if (!response.ok) throw new Error('Provider status ' + response.status);
-    const data = await response.json() as {
+    const data = await response.json().then(d=>{keys.record?.(activeProvider,d);return d;}) as {
       output?: { content?: { type?: string; text?: string; refusal?: string }[] }[];
       candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
     };
@@ -146,17 +146,18 @@ type ForgeProvider = keyof typeof forgeDefaults;
 export async function forgeReply(keys: Keys, mode: Mode, input: Message[], edited?: string) {
   const configured = process.env.FORGE_PROVIDER?.trim();
   const preferred: ForgeProvider = configured === 'openai' || configured === 'gemini' ? configured : 'claude';
-  const order = [...new Set<ForgeProvider>([preferred, 'claude', 'openai', 'gemini'])];
+  const first=keys.preferred && keys.preferred!=='auto'?keys.preferred:preferred;
+  const order = [...new Set<ForgeProvider>([first,preferred, 'claude', 'openai', 'gemini'])];
   const available = order.filter(provider => !!keys[provider]);
   if (!available.length) throw createError({ statusCode: 503, data: { detail: 'No coding provider is configured for FORGE.' } });
   const override = process.env.FORGE_MODEL?.trim();
   const question = input.at(-1)?.content || '';
   const deep = analysisLevel(question,'medium','forge')==='high' || /\b(debug|refactor)\b/i.test(question) || question.length>700 || (input.findLast(m=>m.canvas)?.canvas?.files?.length ?? 0)>=5;
   const selectedMode = mode === 'auto' ? (deep || question.length > 700 ? 'high' : 'medium') : mode;
-  for (const provider of available.slice(0, 2)) {
+  for (const provider of available.slice(0,keys.fallback===false?1:2)) {
     const model = (provider === preferred && override) || forgeDefaults[provider];
     try {
-      return await codeReply(keys, provider, selectedMode, input, edited, model);
+      return await codeReply(keys, provider, keys.maxLevel==='medium' && selectedMode==='high'?'medium':selectedMode, input, edited, model);
     } catch (error) {
       if (error && typeof error === 'object' && 'statusCode' in error && error.statusCode === 400) throw error;
     }

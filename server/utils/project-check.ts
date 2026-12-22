@@ -27,5 +27,16 @@ export function projectCheck(files:File[]) {
       else warnings.push(filename+' unresolved relative import '+spec);
     }
   }
-  return {edges:[...new Set(edges)].slice(0,128),external:[...packages].slice(0,100),tests,warnings:[...new Set(warnings)].slice(0,32)};
+  const languages:Record<string,string>={ts:'TypeScript',tsx:'React TypeScript',js:'JavaScript',jsx:'React JavaScript',py:'Python',rs:'Rust',go:'Go',cs:'C#',sql:'SQL',java:'Java',cpp:'C++',html:'HTML',css:'CSS'};
+  const inventory=files.map(f=>({path:f.filename,language:languages[f.filename.split('.').pop()?.toLowerCase()||'']||'other',lines:f.source.split('\\n').length}));
+  const manifest=files.find(f=>f.filename==='package.json');
+  if(manifest) {
+    try{
+      const m=JSON.parse(manifest.source);
+      for(const name of Object.keys(m.dependencies||{})){
+        if(m.devDependencies?.[name] && m.devDependencies[name]!==m.dependencies[name]) warnings.push('Conflicting dependency versions for '+name);
+      }
+    }catch{ /* strict JSON warning already collected */ }
+  }
+  return {inventory,edges:[...new Set(edges)].slice(0,128),external:[...packages].slice(0,100),tests,warnings:[...new Set(warnings)].slice(0,32)};
 }

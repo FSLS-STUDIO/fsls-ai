@@ -6,7 +6,7 @@ import { parseReply, replyFormat } from './reply-format';
 
 export class OpenAIUnavailable extends Error {}
 
-export async function askOpenAI(key: string, { input, instructions, level, image, timeout, assistant = 'fsls' }: ProviderRequest): Promise<ProviderReply> {
+export async function askOpenAI(key: string, { record,input, instructions, level, image, timeout, assistant = 'fsls' }: ProviderRequest): Promise<ProviderReply> {
   const profile = modelProfiles[level];
   const model = profile.model();
   const visionInput = image ? [...input.slice(0, -1), { role: 'user', content: [
@@ -34,7 +34,7 @@ export async function askOpenAI(key: string, { input, instructions, level, image
     if (response.status >= 500 || [401, 403, 404, 408, 429].includes(response.status)) throw new OpenAIUnavailable();
     throw new Error('OpenAI request was rejected');
   }
-  const data = await response.json().catch(() => { throw new OpenAIUnavailable(); }) as {
+  const data = await response.json().then(d=>{record?.('openai',d);return d;}).catch(() => { throw new OpenAIUnavailable(); }) as {
     status?: string;
     incomplete_details?: { reason?: string };
     output?: { type: string; content?: { type: string; text?: string; refusal?: string }[] }[];

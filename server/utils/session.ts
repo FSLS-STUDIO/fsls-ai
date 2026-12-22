@@ -1,7 +1,7 @@
 export const neonAuthURL = process.env.NEON_AUTH_BASE_URL?.replace(/\/$/, '');
 
 export type Session = {
-  user: { id: string; name: string; email: string; emailVerified: boolean };
+  user: { id: string; name: string; email: string; createdAt?: string; emailVerified: boolean };
 } | null;
 
 function restoreUpstreamCookieName(name: string): string {

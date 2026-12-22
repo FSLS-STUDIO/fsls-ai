@@ -43,13 +43,13 @@ export function workingContext(messages: {role:'user'|'assistant';content:string
     if (m.role === 'user') turns.push([]);
     turns.at(-1)?.push({role:m.role,content:m.content || '[Image attached]'});
   }
-  const terms = (s:string) => new Set(s.toLowerCase().match(/[\w.-]{4,}/g) || []);
+  const terms = (s:string) => new Set(s.toLowerCase().match(/[\w.-]{3,}/g) || []);
   const query = terms(messages.at(-1)?.content || '');
   let remaining = deep ? 80000 : 48000;
   const ranked = turns.map((turn,i)=>{
     const age = turns.length-1-i;
     const text = turn[0].content;
-    const overlap = [...terms(text)].filter(t=>query.has(t)).length;
+    const overlap = [...terms(text+' '+(turn[1]?.content.slice(0,1200)||''))].filter(t=>query.has(t)).length;
     const score = age===0 ? 10000 : i===0 ? 9000 : age===1 ? 8000 : age<6 ? 1000-age :
       Math.min(12,overlap)*10 + (/\b(must|never|require|preserve|instead|correction|constraint)\b/i.test(text)?20:0) - age/100;
     return {turn,i,score,size:turn.reduce((n,m)=>n+m.content.length,0)};

@@ -1,3 +1,4 @@
+import type {Routing} from './meter';
 import { createError } from 'nitro/h3';
 import { identityInstructions, type Assistant } from './identity';
 import type { Message, Provider } from '../../src/lib/chat';
@@ -13,13 +14,17 @@ function withSources(text: string, sources: Source[]) {
   const links = new Map<string, string>();
   for (const { title, url } of sources) {
     if (!url || !/^https?:\/\//i.test(url)) continue;
-    links.set(url, (title || new URL(url).hostname).replace(/[\[\]<>]/g, ''));
+    let parsed: URL;
+    try {parsed=new URL(url)}catch{continue}
+    if(parsed.username||parsed.password||parsed.protocol!=='https:')continue;
+    parsed.hash='';
+    links.set(parsed.href, (title || parsed.hostname).replace(/[[\]<>]/g, ''));
   }
   if (!links.size || !text.trim()) throw failure('The search returned no cited answer. Try a more specific question.');
   return text + '\n\n**Sources**\n' + [...links].map(([url, title]) => '- [' + title + '](<' + encodeURI(url).replace(/[<>]/g, '') + '>)').join('\n');
 }
 
-export async function runChatTool(tool: 'web' | 'image', provider: Provider, keys: { openai?: string; gemini?: string }, prompt: string, assistant: Assistant = 'fsls'): Promise<ToolReply> {
+export async function runChatTool(tool: 'web' | 'image', provider: Provider, keys: Routing & { openai?: string; gemini?: string }, prompt: string, assistant: Assistant = 'fsls'): Promise<ToolReply> {
   if (provider === 'claude' || (!keys.openai && !keys.gemini)) throw failure('Choose Gemini or ChatGPT for images and web search.');
   const useOpenAI = provider === 'openai' || (provider === 'auto' && !!keys.openai);
   const selected = useOpenAI ? 'openai' : 'gemini';
@@ -44,7 +49,7 @@ export async function runChatTool(tool: 'web' | 'image', provider: Provider, key
   else headers.set('x-goog-api-key', keys.gemini!);
   const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), redirect: 'manual', signal: AbortSignal.timeout(image ? 115000 : 55000) });
   if (!res.ok) throw failure((useOpenAI ? 'ChatGPT' : 'Gemini') + ' could not complete this ' + (image ? 'image request' : 'web search') + ' (provider status ' + res.status + ').');
-  const data = await res.json() as {
+  const data = await res.json().then(d=>{keys.record?.(selected,d);return d;}) as {
     data?: { b64_json?: string }[];
     output?: { content?: { text?: string; annotations?: Source[] }[] }[];
     candidates?: { content?: { parts?: { text?: string; thought?: boolean; inlineData?: { data?: string } }[] }; groundingMetadata?: { groundingChunks?: { web?: { title?: string; uri?: string } }[] } }[];

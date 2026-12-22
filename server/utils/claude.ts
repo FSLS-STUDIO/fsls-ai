@@ -1,9 +1,10 @@
+import type {Meter,Routing} from './meter';
 import { createError } from 'nitro/h3';
 import { identityInstructions, type Assistant } from './identity';
 import type { Level } from '../../src/lib/chat';
 
 export const claudeModel = 'claude-sonnet-5-5';
-export type Keys = { openai?: string; gemini?: string; claude?: string };
+export type Keys = Routing & { openai?: string; gemini?: string; claude?: string };
 
 export class ClaudeUnavailable extends Error {
   constructor(readonly status: number) { super('Claude unavailable'); }
@@ -31,7 +32,7 @@ export function claudeError(error: unknown) {
 }
 
 type Turn = {role:'user'|'assistant';content:string};
-export async function askClaude(key:string, system:string, input:Turn[], schema:object|null, effort:Level, maxTokens:number, image?:string, assistant:Assistant = 'fsls', model = claudeModel) {
+export async function askClaude(key:string, system:string, input:Turn[], schema:object|null, effort:Level, maxTokens:number, image?:string, assistant:Assistant = 'fsls', model = claudeModel, record?:Meter) {
   const messages=input.map(({role,content},i)=>({
     role, content: image && i===input.length-1 ? [
       {type:'image', source:{type:'base64',media_type:image.startsWith('iVBOR')?'image/png':'image/jpeg',data:image}},
@@ -67,7 +68,7 @@ export async function askClaude(key:string, system:string, input:Turn[], schema:
     }
     throw new ClaudeUnavailable(response.status);
   }
-  const data=await response.json() as {stop_reason?:string;content?:{type:string;text?:string}[]};
+  const data=await response.json().then(d=>{record?.('claude',d);return d;}) as {stop_reason?:string;content?:{type:string;text?:string}[]};
   if(data.stop_reason==='max_tokens') throw new ReplyIssue('Claude reached the output limit. Ask for fewer files or a smaller edit.');
   if(data.stop_reason==='refusal') throw new ClaudeRefusal('Claude declined this request.');
   if(data.stop_reason!=='end_turn' && data.stop_reason!=='stop_sequence') throw new ReplyIssue('Claude stopped before completing the response. Try a smaller task.');
