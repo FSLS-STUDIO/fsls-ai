@@ -96,3 +96,11 @@
 .cockpit input:not([type=checkbox]),.cockpit textarea,.cockpit select {background:var(--field);border:1px solid var(--line);border-radius:10px;display:block;width:100%;padding:10px;margin-top:5px}
 .cockpit button:not(.absolute){background:var(--ice);color:var(--ink);border-radius:10px;padding:8px 12px}
 .cockpit button[aria-pressed=true],.cockpit button:not(.absolute):hover {background:#7ae6ff;color:#082039}
+
+.fsls-sidebar { width:242px; overflow:hidden; background:linear-gradient(160deg,var(--glass),var(--sidebar-surface)); box-shadow:inset -1px 0 var(--line); transition:width .22s ease; }
+.fsls-sidebar-inner { width:242px;height:100%; }
+@media(min-width:1024px){.fsls-sidebar,.fsls-sidebar-inner{width:266px}}
+.fsls-sidebar[data-collapsed=true]{width:0}
+.fsls-sidebar-inner nav {scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.fsls-sidebar-inner nav > div {margin-block:3px}
+@media(prefers-reduced-motion:reduce){.fsls-sidebar {transition:none}}
