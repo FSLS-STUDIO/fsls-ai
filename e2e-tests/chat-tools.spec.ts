@@ -54,7 +54,10 @@ test('previews an image and retries an attachment without exposing internal reas
 test('searches, renames, and deletes a conversation', async ({ page }) => {
   await stubSession(page);
   let history = [summary];
-  await page.route('**/api/conversations', (route) => route.fulfill({ json: history }));
+  await page.route(/\/api\/conversations(?:\?|$)/, route=>{
+    const query=(new URL(route.request().url()).searchParams.get('q')||'').toLowerCase();
+    return route.fulfill({json:history.filter(item=>item.title.toLowerCase().includes(query))});
+  });
   await page.route(`**/api/conversations/${id}`, async (route) => {
     if (route.request().method() === 'PATCH') {
       const { title } = route.request().postDataJSON();
