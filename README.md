@@ -1,4 +1,6 @@
-# FSLS AI
+# FSLS AI 2
+
+See [the platform guide](docs/PLATFORM.md) for deployment, database setup, founder access, quotas and release tests.
 
 A standalone customer chat for FSLS and general aviation questions. Customers sign in with a verified email to start chats and reopen their private history from another device.
 
@@ -25,7 +27,7 @@ After changing local environment variables, restart the development preview so i
 
 Auto chooses Low for short questions, generally Medium for photo searches, images, or comparisons, and High for longer or explicitly detailed analysis. Model overrides must support image input and Responses API Structured Outputs. Low and Medium send less conversation context and allow shorter replies to reduce processing and OpenAI usage.
 
-Customers can attach one JPG, PNG, or WebP per message, up to 12 MB before browser compression. Compressed images and completed exchanges are saved in Neon under the customer’s account. Deleting a conversation also deletes its images. The selected conversation context and relevant attachments are sent to OpenAI first, with response storage disabled (`store: false`). If OpenAI is unconfigured or unavailable (for example, rate-limited, out of quota, or timing out), and `GEMINI_API_KEY` is configured, that same context and attachments are sent to Google Gemini. Fallback does not retry safety refusals on another provider. Review Google’s Gemini API data terms for your billing plan before enabling fallback for customer conversations. Requests are capped per verified account (40 per UTC day); set project-level OpenAI billing alerts and monitor usage before making sign-up public.
+Customers can attach one JPG, PNG, or WebP per message, up to 12 MB before browser compression. Compressed images and completed exchanges are saved in Neon under the customer’s account. Deleting a conversation also deletes its images. Selected context and relevant attachments go to the configured providers based on the assistant, tool, availability and routing preferences. Review Google’s Gemini API data terms for your billing plan before enabling fallback for customer conversations. Free accounts default to 40 messages per UTC day. Configure provider billing limits independently.
 
 For explicit aircraft photo requests, FSLS AI can look up a public aircraft subject on Wikimedia Commons. Images are shown with creator, license, and source-file links; the chat saves the embed metadata, not a copy of the Commons image. Highlight, comparison, and reference cards are also saved with the reply.
 
