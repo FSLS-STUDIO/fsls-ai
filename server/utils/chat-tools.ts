@@ -35,7 +35,7 @@ export async function runChatTool(tool: 'web' | 'image', provider: Provider, key
   const activeModel = useOpenAI ? (image ? 'gpt-image-2.5-flare' : process.env.OPENAI_MODEL_MEDIUM || 'gpt-6.2-sol') : model;
   const generation = { provider: selected, model: activeModel } as const;
   answer.generation = generation;
-  const instruction = identityInstructions(assistant, generation) + '\n' + behavior;
+  const instruction = identityInstructions(assistant, generation) + '\n' + behavior + '\n' + (keys.personal || '');
   const url = useOpenAI
     ? 'https://api.openai.com/v1/' + (image ? 'images/generations' : 'responses')
     : 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
