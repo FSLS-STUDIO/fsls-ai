@@ -6,6 +6,7 @@ import type { ChatSummary } from '@/lib/chat';
 import { FslsBrand } from './FslsBrand';
 
 type Props = {
+  account?:React.ReactNode;
   user?: { name: string; email: string };
   loading: boolean;
   failed: boolean;
@@ -21,7 +22,7 @@ type Props = {
   manage: (kind: 'rename' | 'delete', item: ChatSummary) => void;
 };
 
-export function ChatSidebar({ user, loading, failed, items, active, busy, search, onSearch, newChat, select, retry, signOut, manage }: Props) {
+export function ChatSidebar({ account,user, loading, failed, items, active, busy, search, onSearch, newChat, select, retry, signOut, manage }: Props) {
   const matches = items.filter((item) => item.title.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--sidebar-surface)] px-4 pb-4 pt-5 text-[var(--ink)]">
@@ -47,7 +48,7 @@ export function ChatSidebar({ user, loading, failed, items, active, busy, search
         )) : <div className="flex gap-2.5 rounded-xl border border-dashed border-[var(--line)] p-3 text-xs leading-5 text-[var(--muted-ink)]"><MessageSquare size={16} className="mt-0.5 shrink-0 text-[var(--runway)]" /><span>{search.trim() ? 'No chats match your search.' : user ? 'Your conversations will show up here.' : 'Sign in to see your conversations here.'}</span></div>}
       </nav>
       <div className="mt-4 border-t border-[var(--line)] pt-3">
-        {user ? <button type="button" onClick={signOut} disabled={busy} aria-label="Sign out" title="Sign out" className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left hover:bg-[var(--ice)]"><span className="grid size-9 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/10 text-xs font-bold text-[var(--runway)]">{(user.name || user.email).slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name || user.email}</span><span className="block text-[11px] text-[var(--muted-ink)]">Sign out</span></span><LogOut size={16} className="shrink-0 text-[var(--muted-ink)]" /></button> : <Link to="/auth/sign-in" className="flex items-center gap-2.5 rounded-xl p-2.5 text-sm font-semibold hover:bg-[var(--ice)]"><LogIn size={17} className="text-[var(--runway)]" /> Sign in to your account<ChevronRight size={15} className="ml-auto shrink-0" /></Link>}
+        {account}{user ? <button type="button" onClick={signOut} disabled={busy} aria-label="Sign out" title="Sign out" className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left hover:bg-[var(--ice)]"><span className="grid size-9 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-400/10 text-xs font-bold text-[var(--runway)]">{(user.name || user.email).slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name || user.email}</span><span className="block text-[11px] text-[var(--muted-ink)]">Sign out</span></span><LogOut size={16} className="shrink-0 text-[var(--muted-ink)]" /></button> : <Link to="/auth/sign-in" className="flex items-center gap-2.5 rounded-xl p-2.5 text-sm font-semibold hover:bg-[var(--ice)]"><LogIn size={17} className="text-[var(--runway)]" /> Sign in to your account<ChevronRight size={15} className="ml-auto shrink-0" /></Link>}
       </div>
     </div>
   );
