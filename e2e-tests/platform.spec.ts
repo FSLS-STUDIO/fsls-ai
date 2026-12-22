@@ -45,8 +45,9 @@ test('daily usage, upgrade request and settings work on mobile',async({page})=>{
  });
  await page.goto('/');
  await expect(page.getByRole('button',{name:'Send message'})).toBeDisabled();
+ await page.getByRole('button',{name:'Open conversations'}).click();
  await page.getByRole('button',{name:'Daily usage'}).click();
- await expect(page.getByRole('dialog').getByRole('progressbar')).toHaveAttribute('aria-valuenow','100');
+ await expect(page.getByRole('dialog',{name:/FSLS AI 2/}).getByRole('progressbar')).toHaveAttribute('aria-valuenow','100');
  await expect(page.getByText('Control Center')).toHaveCount(0);
  await page.getByText('Request Pro access').click();
  await expect(page.getByText(/Pro request · pending/)).toBeVisible();
@@ -54,4 +55,10 @@ test('daily usage, upgrade request and settings work on mobile',async({page})=>{
  await page.getByLabel('Display name').fill('Pilot');
  await page.getByText('Save preferences').click();
  await expect.poll(()=>prefs).toMatchObject({name:'Pilot'});
+ await page.route('**/api/memory',r=>r.fulfill({json:[]}));
+ await page.getByRole('button',{name:'Personalization',exact:true}).click();
+ await page.getByLabel('Base personality').selectOption('Technical');
+ await page.getByLabel('Enable personal memory').check();
+ await page.getByRole('button',{name:'Save personalization',exact:true}).click();
+ await expect.poll(()=>prefs).toMatchObject({personal:{personality:'Technical',memoryEnabled:true}});
 });

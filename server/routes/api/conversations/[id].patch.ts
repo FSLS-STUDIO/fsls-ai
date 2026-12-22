@@ -10,7 +10,7 @@ export default defineHandler(async (event) => {
   if (!id.success) throw createError({ statusCode: 404, statusMessage: 'Conversation not found' });
   assertBodySize(event, 1500);
   const { title } = await readValidatedBody(event, (body) => rename.parse(body));
-  const [saved] = await sql`UPDATE public.fsls_conversations SET title = ${title} WHERE id = ${id.data} AND owner_id = ${event.context.userId} RETURNING id, title, updated_at AS "updatedAt"`;
+  const [saved] = await sql`UPDATE public.fsls_conversations SET title = ${title}, title_state='manual' WHERE id = ${id.data} AND owner_id = ${event.context.userId} RETURNING id, title, updated_at AS "updatedAt"`;
   if (!saved) throw createError({ statusCode: 404, statusMessage: 'Conversation not found' });
   return saved;
 });

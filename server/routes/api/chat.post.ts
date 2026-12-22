@@ -5,10 +5,15 @@ import { z } from 'zod';
 import { isResearchAssistant, modes, providers, type Conversation, type Message } from '../../../src/lib/chat';
 import { sql } from '../../utils/db';
 import {account,founder} from '../../utils/platform';
+import { searchRequired } from '../../utils/aeris';
 import {meter} from '../../utils/meter';
+import { personalContext, forget, remember } from '../../utils/personal';
+import { forgetTarget, memoryCandidate } from '../../utils/personal-rules';
 import {prepare} from '../../utils/dispatch';
 
 const request = z.object({
+  temporary:z.boolean().default(false),
+  recent:z.array(z.object({ role:z.enum(['user','assistant']),content:z.string().max(16000) })).max(24).optional(),
   deep:z.boolean().default(false),
   requestId:z.string().uuid().optional(),
   id: z.string().uuid().nullish(),
@@ -22,7 +27,7 @@ const request = z.object({
 
 export default defineHandler(async (event) => {
   assertBodySize(event, 1_360_000);
-  const { requestId, deep, id, message, mode, provider, tool, image, edited } = await readValidatedBody(event, (body) => request.parse(body));
+  const { temporary,recent,requestId, deep, id, message, mode, provider, tool, image, edited } = await readValidatedBody(event, (body) => request.parse(body));
   if (tool !== 'chat' && (!message.trim() || image)) throw createError({ statusCode: 400, statusMessage: 'This mode requires a text prompt.' });
   const owner = event.context.userId as string;
   const bytes = image ? Buffer.from(image, 'base64') : null;
@@ -30,7 +35,8 @@ export default defineHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Choose a valid image under 1 MB after compression.' });
   }
 
-  let previous: Message[] = [];
+  if ((temporary && id) || (!temporary && recent) || (recent?.reduce((size,turn)=>size+turn.content.length,0)||0)>48000) throw createError({statusCode:400,statusMessage:'Invalid temporary context'});
+  let previous: Message[] = temporary ? recent || [] : [];
   if (id) {
     const [conversation] = await sql`SELECT messages FROM public.fsls_conversations WHERE id = ${id} AND owner_id = ${owner}`;
     if (!conversation) throw createError({ statusCode: 404, statusMessage: 'Conversation not found' });
@@ -60,7 +66,15 @@ export default defineHandler(async (event) => {
   const profile=await account(event.context.verifiedUser as import('../../utils/platform').User,aid);
   const rid=requestId||randomUUID();
   const {record,totals}=meter();
-  const job=prepare({provider,mode,tool,deep,edited,image:modelImage},input,profile,record);
+  const forgetting=temporary ? undefined : forgetTarget(message);
+  if(forgetting){
+    const count=await forget(owner,forgetting);
+    const note=count?'I removed the matching saved memories.':'No matching saved memory was found.';
+    return { memoryNotice:note+' The original chat still contains its messages. Delete it or turn off past conversation referencing to keep it from being used.' };
+  }
+  const usesRemoteSearch=deep||tool==='image'||tool==='web'||(aeris&&searchRequired(message));
+  const context=temporary||usesRemoteSearch?undefined:await personalContext(owner,id,message,profile.prefs.personal);
+  const job=prepare({provider,mode,tool,deep,edited,image:modelImage,temporary,context},input,profile,record);
   const [hold]=await sql`select fsls2.reserve(${owner},${founder(owner)},${rid},${aid},${JSON.stringify(job.units)}::jsonb,${profile.version}) decision`;
   if(hold.decision!=='ok')throw createError({statusCode:429,statusMessage:'Request unavailable',data:{detail:hold.decision}});
   const start=Date.now();
@@ -71,6 +85,14 @@ export default defineHandler(async (event) => {
   try{
   const result=await job.run();
   const answer=result.answer;
+  if(temporary){
+    await finish('ok');
+    return {temporary:true,answer,...(result.image && {image:result.image})};
+  }
+  if(context?.excerpts.length && tool!=='image'){
+    const links=context.excerpts.map(x=>'[Open chat](/?chat='+x.id+') ('+x.date+')');
+    answer.content+='\n\nPast conversations used as context · '+links.join(' · ');
+  }
   if (result?.image) answer.imageId = randomUUID();
   const storedImageId = imageId || answer.imageId || null;
   const storedBytes = image || result?.image || null;
@@ -78,16 +100,21 @@ export default defineHandler(async (event) => {
   const heading = Array.from(message.replace(/\s+/g, ' ') || 'Image discussion');
   const title = heading.length > 48 ? `${heading.slice(0, 47).join('')}…` : heading.join('');
   const save = id
-    ? sql`UPDATE public.fsls_conversations SET messages = ${messages}::jsonb, updated_at = now() WHERE id = ${id} AND owner_id = ${owner} AND messages = ${JSON.stringify(previous)}::jsonb RETURNING id, title, messages, updated_at`
-    : sql`INSERT INTO public.fsls_conversations (owner_id, title, messages) VALUES (${owner}, ${title}, ${messages}::jsonb) RETURNING id, title, messages, updated_at`;
+    ? sql`UPDATE public.fsls_conversations SET messages = ${messages}::jsonb, updated_at = now() WHERE id = ${id} AND owner_id = ${owner} AND messages = ${JSON.stringify(previous)}::jsonb RETURNING id, title, messages, updated_at,title_state`
+    : sql`INSERT INTO public.fsls_conversations (owner_id, title, messages, title_state) VALUES (${owner}, ${title}, ${messages}::jsonb, 'pending') RETURNING id, title, messages, updated_at,title_state`;
   const [saved] = await sql`
     WITH saved AS (${save}), stored_image AS (
       INSERT INTO public.fsls_chat_images (id, conversation_id, image)
       SELECT ${storedImageId}::uuid, saved.id, decode(${storedBytes}::text, 'base64') FROM saved WHERE ${storedImageId}::uuid IS NOT NULL
-    ), charged AS (update fsls2.events set state='ok',latency=${Date.now()-start},provider=${[...totals.providers].join(',')||answer.generation?.provider||null},units=units||${JSON.stringify(totals.measured?{input:totals.input,output:totals.output}:{})}::jsonb where uid=${owner} and rid=${rid} and state='held' and exists(select 1 from saved)) SELECT id, title, messages, updated_at AS "updatedAt" FROM saved
+    ), charged AS (update fsls2.events set state='ok',latency=${Date.now()-start},provider=${[...totals.providers].join(',')||answer.generation?.provider||null},units=units||${JSON.stringify(totals.measured?{input:totals.input,output:totals.output}:{})}::jsonb where uid=${owner} and rid=${rid} and state='held' and exists(select 1 from saved)) SELECT id, title, messages, updated_at AS "updatedAt",title_state AS "titleState" FROM saved
   `;
   if (!saved) throw createError({ statusCode: 409, statusMessage: 'This conversation changed on another device. Start a new chat or try sending again.' });
-  return saved as Conversation;
+  if(profile.prefs.personal?.memoryEnabled && memoryCandidate(message)){
+    try {await remember(owner,saved.id,message);}
+    catch {console.warn('FSLS AI memory update failed');}
+  }
+  const {titleState,...conversation}=saved;
+  return {...conversation,autoTitle:titleState==='pending'} as Conversation & {autoTitle:boolean};
   }catch(error){await finish('failed');throw error;}
 });
 
