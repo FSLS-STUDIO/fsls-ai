@@ -1,3 +1,4 @@
+import { workersReply,workersGeneration,type WorkersAI } from '../workers-ai';
 import type {Routing} from '../meter';
 import { createError } from 'nitro/h3';
 import type { Level, Message, ResearchAssistant } from '../../../src/lib/chat';
@@ -10,7 +11,7 @@ import { evidence } from '../evidence';
 import { workingContext, intelligenceCore, analysisLevel } from '../model';
 import { ldbDirectoryNotes, needsVerifiedData, referenceNotes, retrieve } from './retrieval';
 
-type ProviderKeys = Routing & { gemini?: string; openai?: string };
+type ProviderKeys = Routing & { ai?:WorkersAI; gemini?: string; openai?: string };
 
 export function shouldSearch(question: string) {
   return /\b(search (the )?(web|internet|online)|look (it |this )?up|look up|latest|today|current (news|weather|price|status)|right now|this (week|month|year)|recent (news|updates|events)|fleet (size|list)|airport information|current metar|current taf|aircraft specifications|as of)\b/i.test(question);
@@ -86,7 +87,7 @@ export async function aerisReply(messages: Message[], level: Level, keys: Provid
   // The public catalog can answer relevant questions without sending conversation data to a model.
   const account = process.env.AERIS_CF_ACCOUNT_ID?.trim();
   const token = process.env.AERIS_CF_API_TOKEN?.trim();
-  if ((!token || !account || !/^[a-f0-9]{32}$/i.test(account)) && !keys.gemini && !keys.openai) {
+  if ((!token || !account || !/^[a-f0-9]{32}$/i.test(account)) && !keys.gemini && !keys.openai && !keys.ai) {
     const identity = identityAnswer(question, assistant);
     if (identity) return { ...base, content: identity };
     if (notes) return { ...base, content: 'Here is what the verified catalog covers. Details beyond these references are unavailable in catalog mode.\n\n' + notes };
@@ -103,6 +104,11 @@ export async function aerisReply(messages: Message[], level: Level, keys: Provid
     'Public references (separate collections): ' + JSON.stringify(references.map(({ id, title, text, collection }) => ({ id, title, text, collection }))),
     ldbDirectoryNotes(question, references),
   ].join('\n');
+  if(keys.ai){
+    const generation=workersGeneration;
+    const answer=await workersReply(keys.ai,[{role:'system',content:identityInstructions(assistant,generation)+'\n'+system},...workingContext(messages,false)],depth?2400:1200,undefined,keys.record);
+    return {...base,generation,content:(identityAnswer(question,assistant,generation)||answer)+(notes?'\n\n**Catalog references**\n\n'+notes:'')};
+  }
   for (const provider of order) {
     const key = keys[provider];
     if (!key) continue;
