@@ -1,3 +1,6 @@
+import {workersReply,workersGeneration,type WorkersAI} from './workers-ai';
+import {identityAnswer,identityInstructions} from './identity';
+import {workingContext,intelligenceCore} from './model';
 import { communication } from './personal-rules';
 import {createError} from 'nitro/h3';
 import type {Level, Message, Mode, Provider} from '../../src/lib/chat';
@@ -10,7 +13,7 @@ import {runChatTool} from './chat-tools';
 import type {Profile} from './platform';
 import type {Meter} from './meter';
 
-type Job={temporary?:boolean;context?:unknown;provider:Provider;mode:Mode;tool:string;deep:boolean;edited?:string;image?:string};
+type Job={ai?:WorkersAI;temporary?:boolean;context?:unknown;provider:Provider;mode:Mode;tool:string;deep:boolean;edited?:string;image?:string};
 export function prepare(job:Job,input:Message[],p:Profile,record:Meter){
  const {provider,mode,tool,deep,image,edited}=job;
  const question=input.at(-1)!.content;
@@ -19,7 +22,8 @@ export function prepare(job:Job,input:Message[],p:Profile,record:Meter){
  const web=deep||tool==='web'||(research&&searchRequired(question));
  if(deep&&!research)throw createError({statusCode:400,statusMessage:'Select a research assistant'});
  const rule=p.rule;
- const keys=chatProviderKeys(provider);
+ const ai=job.ai && !web && !image && tool!=='image' && (provider==='auto'||provider==='forge'||research) ? job.ai : undefined;
+ const keys=ai ? {} as ReturnType<typeof chatProviderKeys> : chatProviderKeys(provider);
  const initial=chooseLevel(mode,question,!!image);
  const autoDepth=coding && mode==='auto' && (/\b(debug|refactor)\b/i.test(question)||question.length>700||(input.findLast(m=>m.canvas)?.canvas?.files?.length||0)>=5);
  const desired:Level=deep||autoDepth?'high':research||coding?analysisLevel(question,initial,provider):initial;
@@ -46,6 +50,13 @@ export function prepare(job:Job,input:Message[],p:Profile,record:Meter){
  units.input=(Math.min(length,80000)+12000+(coding?projectSize:0)+(image?4096:0))*(deep?2:1);
  units.output=coding?(level==='high'?28000:14000):web?24000:level==='high'?8192:4096;
  async function run():Promise<{answer:Message;image?:string}>{
+  if(ai){
+    if(coding)return {answer:await codeReply(keys,'auto',level,input,edited,provider==='forge'?workersGeneration.model:undefined,ai)};
+    if(research)return {answer:await aerisReply(input,level,{...keys,ai},false,provider)};
+    const instructions=identityInstructions('fsls',workersGeneration)+'\n'+intelligenceCore+'\n'+(keys.personal||'');
+    const content=identityAnswer(question,'fsls',workersGeneration)||await workersReply(ai,[{role:'system',content:instructions},...workingContext(input,false)],level==='high'?2400:1200,undefined,record);
+    return {answer:{role:'assistant',content,generation:workersGeneration}};
+  }
   if(provider==='forge')return {answer:await forgeReply(keys,level,input,edited)};
   if(research){
     const first=await aerisReply(input,level,keys,web,provider);

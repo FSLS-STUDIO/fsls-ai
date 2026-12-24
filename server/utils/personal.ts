@@ -46,8 +46,8 @@ export async function personalContext(owner:string,id:string|null|undefined,ques
 
 export async function remember(owner:string,source:string,message:string) {
   const entry=memoryCandidate(message);
-  if(!entry)return;
-  await sql`WITH profile AS (
+  if(!entry)return false;
+  const rows=await sql`WITH profile AS (
     SELECT uid FROM fsls2.accounts WHERE uid=${owner} AND prefs#>>'{personal,memoryEnabled}'='true' FOR UPDATE
   ) INSERT INTO fsls2.memories(owner_id,key,category,value,source)
     SELECT uid,${entry.key},${entry.category},${entry.value},${source}::uuid FROM profile
@@ -55,7 +55,8 @@ export async function remember(owner:string,source:string,message:string) {
       AND ((SELECT count(*) FROM fsls2.memories WHERE owner_id=${owner}) < 100
         OR EXISTS(SELECT 1 FROM fsls2.memories WHERE owner_id=${owner} AND key=${entry.key}))
     ON CONFLICT(owner_id,key) DO UPDATE SET value=excluded.value,source=excluded.source,updated_at=now()
-    WHERE fsls2.memories.value IS DISTINCT FROM excluded.value`;
+    RETURNING key`;
+  return rows.length>0;
 }
 export async function forget(owner:string,target:string) {
   const mapped:Record<string,string>={interests:'interest',hobbies:'hobby',projects:'project',goals:'goal','preferred name':'name','programming language':'language'};

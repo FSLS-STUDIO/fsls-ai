@@ -35,9 +35,12 @@ const rules = [
   ['project', /^my (?:ongoing |current )?project is\s+(.+)$/i],
   ['goal', /^my long[- ]term goal is\s+(.+)$/i],
 ] as const;
+export function isMemoryRequest(text:string) {
+  return /^(?:(?:please|can you|could you)\s+)?remember\b/i.test(text.trim());
+}
 export function memoryCandidate(text:string) {
-  const explicit=/^remember(?: that)?\s+/i.test(text.trim());
-  const statement=text.trim().replace(/^remember(?: that)?\s+/i,'').replace(/[.!]$/,'');
+  const explicit=/^(?:(?:please|can you|could you)\s+)?remember(?: that)?\s+/i.test(text.trim());
+  const statement=text.trim().replace(/^(?:(?:please|can you|could you)\s+)?remember(?: that)?\s+/i,'').replace(/[.!]$/,'');
   for (const [category,pattern] of rules) {
     const value=statement.match(pattern)?.[1]?.trim();
     if (value && safeMemory(value) && !/[?;]|\b(?:maybe|might|guess|if)\b/i.test(value)) return {key:category,category,value};
