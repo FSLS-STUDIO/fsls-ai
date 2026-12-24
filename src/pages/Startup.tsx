@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {Link,useLocation} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {chatApi} from '@/lib/chat';
 import {useAuthSession} from '@/lib/auth-client';
 import {useAccount} from '@/components/Account';
@@ -8,25 +8,29 @@ import {FslsBrand} from '@/components/FslsBrand';
 import Index from './Index';
 import './startup.css';
 
-const sessionKey='fsls-model-3-entered';
+const stageDuration=700;
+const bootDuration=7000;
 const stages=[
-  ['Waking up the models…','routing'],
-  ['Supercharging intelligence…','routing'],
-  ['Contacting our super cool servers…','chat'],
-  ['Loading FSLS AI OS…','local'],
-  ['Calibrating AERIS…','routing'],
-  ['Preparing FORGE engineering systems…','routing'],
-  ['Synchronizing memory…','memory'],
-  ['Establishing secure connections…','auth'],
-  ['Almost there…','account'],
-  ['Welcome aboard!','ready'],
+  'Waking up the models…',
+  'Supercharging intelligence…',
+  'Contacting our super cool servers…',
+  'Loading FSLS AI OS…',
+  'Calibrating AERIS…',
+  'Preparing FORGE engineering systems…',
+  'Synchronizing memory…',
+  'Establishing secure connections…',
+  'Almost there…',
+  'Welcome aboard!',
 ] as const;
 
 export default function Startup(){
-  const location=useLocation();
-  const [entered,enter]=useState(()=>{try{return sessionStorage.getItem(sessionKey)==='1'}catch{return false}});
-  if(entered||new URLSearchParams(location.search).has('chat'))return <Index/>;
-  return <Boot onEnter={()=>{try{sessionStorage.setItem(sessionKey,'1')}catch{/* private browsing */}enter(true)}}/>;
+  const [entered,enter]=useState(false);
+  useEffect(()=>{
+    function onRestore(event:PageTransitionEvent){if(event.persisted)enter(false)}
+    window.addEventListener('pageshow',onRestore);
+    return ()=>window.removeEventListener('pageshow',onRestore);
+  },[]);
+  return entered?<Index/>:<Boot onEnter={()=>enter(true)}/>;
 }
 
 function Boot({onEnter}:{onEnter:()=>void}){
@@ -40,6 +44,16 @@ function Boot({onEnter}:{onEnter:()=>void}){
     enabled:verified,retry:false,staleTime:300000,refetchOnWindowFocus:false,
   });
   const [timedOut,setTimedOut]=useState(false);
+  const [elapsed,setElapsed]=useState(0);
+  useEffect(()=>{
+    const start=performance.now();
+    const timer=window.setInterval(()=>{
+      const time=performance.now()-start;
+      setElapsed(Math.min(time,bootDuration));
+      if(time>=bootDuration)window.clearInterval(timer);
+    },50);
+    return ()=>window.clearInterval(timer);
+  },[]);
   useEffect(()=>{
     const timeout=window.setTimeout(()=>setTimedOut(true),8000);
     return ()=>window.clearTimeout(timeout);
@@ -48,17 +62,12 @@ function Boot({onEnter}:{onEnter:()=>void}){
   const ready=verified&&profile.isSuccess&&!!readiness.data?.chat&&!!readiness.data.memory&&readiness.data.routing
     && !profile.data.maintenance&&!profile.data.suspended;
   const failed=verified&&!pending&&!ready;
-  const checks={
-    auth:!session.isPending&&verified,
-    chat:!!readiness.data?.chat,
-    routing:!!readiness.data?.routing,
-    local:true,
-    memory:!!readiness.data?.memory,
-    account:profile.isSuccess,
-    ready,
-  };
-  const progress=10*stages.filter(([,key])=>checks[key]).length;
-  const current=stages.findIndex(([,key])=>!checks[key]);
+  const stageIndex=Math.min(stages.length-1,Math.floor(elapsed/stageDuration));
+  const animationDone=elapsed>=bootDuration;
+  const completed=animationDone&&(!pending||timedOut);
+  const progress=completed&&ready?100:Math.min(99,Math.floor(100*elapsed/bootDuration));
+  const stageMessage=stageIndex<stages.length-1?stages[stageIndex]:
+    ready?'Welcome aboard!':pending&&!timedOut?'Finishing startup checks…':verified||timedOut?'Startup checks finished':'Welcome to FSLS AI';
   const name=profile.data?.prefs.name?.trim()||user?.name?.trim();
   async function retry(){
     setTimedOut(false);
@@ -73,23 +82,19 @@ function Boot({onEnter}:{onEnter:()=>void}){
       <div className="startup-core" aria-hidden="true"><div/><div/><FslsBrand className="startup-logo"/></div>
       <p className="startup-model">MODEL 3</p>
       <h1>FSLS AI</h1>
-      <div aria-live="polite">
+      <div className="startup-stage" aria-live="polite" aria-atomic="true">
+        <p key={stageMessage} className={animationDone?'':'startup-stage-motion'}>{stageMessage}</p>
+      </div>
+      <div className="startup-progress"><span>Startup sequence</span><strong>{progress}%</strong></div>
+      <progress value={progress} max={100} aria-label="Startup sequence progress"/>
+      {completed&&<div className="startup-verdict" role="status">
         {ready?<><h2>Hello, {name||'pilot'}.</h2><p>Welcome to FSLS AI.</p><p>Your intelligence ecosystem is ready.</p></>:
           failed||timedOut?<p>Some services are unavailable or still responding. You can retry or enter FSLS AI.</p>:
-          !session.isPending&&!verified?<p>Sign in with a verified account to initialize chat and memory.</p>:
-          <p>Checking your session and available services…</p>}
-      </div>
-      {(verified||session.isPending)&&<>
-        <div className="startup-progress"><span>Startup checks</span><strong>{progress}%</strong></div>
-        <progress value={progress} max={100} aria-label="Startup checks complete"/>
-        <ol>{stages.map(([label,key],i)=><li key={label} data-done={checks[key]} aria-current={i===current&&pending&&!timedOut?'step':undefined}>
-          <span aria-hidden="true">{checks[key]?'✓':i===current&&pending&&!timedOut?'●':'○'}</span>{label}
-          <span className="sr-only">{checks[key]?' complete':failed?' incomplete':''}</span>
-        </li>)}</ol>
-      </>}
-      {(!session.isPending&&!verified)&&<Link className="startup-enter" to="/auth/sign-in">Sign in</Link>}
-      {verified&&(failed||timedOut)&&<button className="startup-retry" onClick={()=>void retry()}>Retry checks</button>}
-      {(!pending||timedOut||ready)&&<button className="startup-enter" onClick={onEnter}>ENTER FSLS AI</button>}
+          <p>Sign in with a verified account to initialize chat and memory.</p>}
+      </div>}
+      {completed&&!session.isPending&&!verified&&<Link className="startup-enter" to="/auth/sign-in">Sign in</Link>}
+      {completed&&verified&&(failed||timedOut)&&<button className="startup-retry" onClick={()=>void retry()}>Retry checks</button>}
+      {completed&&<button className="startup-enter" onClick={onEnter}>ENTER FSLS AI</button>}
     </section>
   </main>;
 }

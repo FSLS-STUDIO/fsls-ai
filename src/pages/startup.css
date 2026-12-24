@@ -10,10 +10,6 @@ body:has(.startup){margin:0;background:#040a19}
 .startup h1{font-size:clamp(2rem,8vw,3.7rem);font-weight:750;letter-spacing:.07em;line-height:1.05;text-shadow:0 0 24px #53ccff60}
 .startup h2{font-size:1.2rem;font-weight:700}
 .startup p{color:#bdd0ea}
-.startup ol{width:100%;text-align:left;font-size:.75rem;color:#9bb7d7;display:grid;grid-template-columns:1fr;gap:3px;margin:4px 0}
-.startup li span:first-child{display:inline-block;width:1.4em;color:#77cff9}
-.startup li[data-done=true]{color:#c9e8f9}
-.startup li[aria-current=step]{color:#7af0ff;font-weight:700}
 .startup-progress{display:flex;width:100%;justify-content:space-between;color:#acdcff;font-size:.77rem;margin-top:8px}
 .startup progress{width:100%;height:7px;border:0;border-radius:10px;overflow:hidden;appearance:none}
 .startup progress::-webkit-progress-bar{background:#122a48}
@@ -25,5 +21,10 @@ body:has(.startup){margin:0;background:#040a19}
 .startup :focus-visible{outline:2px solid #b0f2ff;outline-offset:3px}
 @keyframes startup-spin{to{transform:rotate(360deg)}}
 @keyframes startup-drift{to{transform:translateY(24px)}}
-@media(min-width:540px){.startup ol{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.startup *, .startup progress::-webkit-progress-value{animation:none!important;transition:none!important}}
+
+.startup-stage{display:grid;place-items:center;min-height:3rem;margin:12px 0 2px;font-weight:650;font-size:clamp(1rem,4vw,1.28rem);letter-spacing:.01em;perspective:200px}
+.startup-stage p{color:#b1efff;text-shadow:0 0 20px #4aa5fd8a}
+.startup-stage-motion{animation:startup-message .7s both}
+.startup-verdict{min-height:3rem;margin:9px 0}
+@keyframes startup-message{0%{opacity:0;transform:translateY(9px) rotateX(-18deg);filter:blur(4px)}22%,80%{opacity:1;transform:translateY(0) rotateX(0);filter:blur(0)}100%{opacity:.33;transform:translateY(-4px);filter:blur(1px)}}
