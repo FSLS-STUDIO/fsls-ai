@@ -43,8 +43,10 @@ test('daily usage, upgrade request and settings work on mobile',async({page})=>{
  }
  return r.fulfill({json:{status,plan:'Free',prefs,capabilities:[],limits:{messages:40},used:{messages:40},nextReset:new Date(Date.now()+3600000).toISOString()}});
  });
- await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
+ await page.clock.install();
   await page.goto('/');
+  await page.clock.runFor(7050);
+  await page.getByRole('button',{name:'ENTER FSLS AI'}).click();
  await expect(page.getByRole('button',{name:'Send message'})).toBeDisabled();
  await page.getByRole('button',{name:'Open conversations'}).click();
  await page.getByRole('button',{name:'Daily usage'}).click();
