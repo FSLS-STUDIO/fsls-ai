@@ -72,7 +72,10 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
     onSettled:()=>{void account.refetch();signalUpdate()},
     mutationFn: (outgoing: Outgoing) => chatApi<Conversation & {autoTitle?:boolean;temporary?:boolean;answer?:Message;image?:string;memoryNotice?:string}>('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: outgoing.temporary?null:active, ...outgoing }) }),
     onSuccess: (conversation,outgoing) => {
-      if(conversation.memoryNotice){setLocalError(conversation.memoryNotice);setDraft('');return}
+      if(conversation.memoryNotice){
+        setLocalError(conversation.memoryNotice);
+        if(!conversation.id){setDraft('');return}
+      }
       if(conversation.temporary && conversation.answer){
         const answer=conversation.answer;
         setScratch(turns=>[...turns,{role:'user',content:outgoing.message,dataUrl:image?.dataUrl},{...answer,dataUrl:conversation.image?'data:image/'+(conversation.image.startsWith('/9j/')?'jpeg':'png')+';base64,'+conversation.image:undefined}]);

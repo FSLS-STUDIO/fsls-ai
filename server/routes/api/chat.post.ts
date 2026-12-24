@@ -8,7 +8,8 @@ import {account,founder} from '../../utils/platform';
 import { searchRequired } from '../../utils/aeris';
 import {meter} from '../../utils/meter';
 import { personalContext, forget, remember } from '../../utils/personal';
-import { forgetTarget, memoryCandidate } from '../../utils/personal-rules';
+import { forgetTarget, isMemoryRequest, memoryCandidate } from '../../utils/personal-rules';
+import type {WorkersAI} from '../../utils/workers-ai';
 import {prepare} from '../../utils/dispatch';
 
 const request = z.object({
@@ -72,9 +73,18 @@ export default defineHandler(async (event) => {
     const note=count?'I removed the matching saved memories.':'No matching saved memory was found.';
     return { memoryNotice:note+' The original chat still contains its messages. Delete it or turn off past conversation referencing to keep it from being used.' };
   }
+  const explicitMemory=isMemoryRequest(message);
+  const memory=memoryCandidate(message);
+  if(explicitMemory && (!memory || temporary || !profile.prefs.personal?.memoryEnabled)){
+    return {memoryNotice:temporary?'Temporary chats do not save memories.':!profile.prefs.personal?.memoryEnabled
+      ?'Personal memory is off. Enable it under Account → Personalization and try again.'
+      :'No memory was saved. Try a short preference or project statement, such as “Remember that my project is a livery catalog.”'};
+  }
   const usesRemoteSearch=deep||tool==='image'||tool==='web'||(aeris&&searchRequired(message));
   const context=temporary||usesRemoteSearch?undefined:await personalContext(owner,id,message,profile.prefs.personal);
-  const job=prepare({provider,mode,tool,deep,edited,image:modelImage,temporary,context},input,profile,record);
+  const runtime=(event.req as Request & {runtime?:{cloudflare?:{env?:{AI?:WorkersAI}}}}).runtime;
+  const ai=runtime?.cloudflare?.env?.AI;
+  const job=explicitMemory ? {units:{messages:1},run:async()=>({answer:{role:'assistant',content:'I received your memory request. Check Account → Personalization → Memory for the saved record.'} as Message,image:undefined})} : prepare({provider,mode,tool,deep,edited,image:modelImage,temporary,context,ai},input,profile,record);
   const [hold]=await sql`select fsls2.reserve(${owner},${founder(owner)},${rid},${aid},${JSON.stringify(job.units)}::jsonb,${profile.version}) decision`;
   if(hold.decision!=='ok')throw createError({statusCode:429,statusMessage:'Request unavailable',data:{detail:hold.decision}});
   const start=Date.now();
@@ -109,12 +119,18 @@ export default defineHandler(async (event) => {
     ), charged AS (update fsls2.events set state='ok',latency=${Date.now()-start},provider=${[...totals.providers].join(',')||answer.generation?.provider||null},units=units||${JSON.stringify(totals.measured?{input:totals.input,output:totals.output}:{})}::jsonb where uid=${owner} and rid=${rid} and state='held' and exists(select 1 from saved)) SELECT id, title, messages, updated_at AS "updatedAt",title_state AS "titleState" FROM saved
   `;
   if (!saved) throw createError({ statusCode: 409, statusMessage: 'This conversation changed on another device. Start a new chat or try sending again.' });
-  if(profile.prefs.personal?.memoryEnabled && memoryCandidate(message)){
-    try {await remember(owner,saved.id,message);}
-    catch {console.warn('FSLS AI memory update failed');}
+  let memoryNotice:string|undefined;
+  if(profile.prefs.personal?.memoryEnabled && memory){
+    try{
+      const persisted=await remember(owner,saved.id,message);
+      memoryNotice=persisted?'Saved to Personal Memory for future chats.':explicitMemory?'No memory was saved. Check that memory is enabled and has space.':undefined;
+    }catch{
+      console.warn('FSLS AI memory update failed');
+      if(explicitMemory)memoryNotice='No memory was saved because the memory service could not write the record. Try again.';
+    }
   }
-  const {titleState,...conversation}=saved;
-  return {...conversation,autoTitle:titleState==='pending'} as Conversation & {autoTitle:boolean};
+  const {titleState,...conversation}=saved as Conversation & {titleState:string};
+  return {...conversation,memoryNotice,autoTitle:titleState==='pending'};
   }catch(error){await finish('failed');throw error;}
 });
 
