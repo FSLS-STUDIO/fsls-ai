@@ -33,7 +33,14 @@ for(const ready of [true,false]){
     await page.route('**/api/account',r=>r.fulfill({json:account}));
     await page.route('**/api/startup',r=>r.fulfill({json:{chat:true,memory:ready,routing:true}}));
     await page.route('**/api/conversations',r=>r.fulfill({json:[]}));
+    await page.clock.install();
     await page.goto('/');
+    await expect(page.getByText('Waking up the models…',{exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'ENTER FSLS AI'})).toHaveCount(0);
+    await page.clock.runFor(750);
+    await expect(page.getByText('Supercharging intelligence…',{exact:true})).toBeVisible();
+    await expect(page.getByText('Waking up the models…',{exact:true})).toHaveCount(0);
+    await page.clock.runFor(6300);
     if(ready){
       await expect(page.getByText('Hello, <Pilot>.',{exact:true})).toBeVisible();
       await expect(page.getByRole('progressbar')).toHaveAttribute('value','100');
@@ -44,6 +51,7 @@ for(const ready of [true,false]){
     await page.getByRole('button',{name:'ENTER FSLS AI'}).click();
     await expect(page.getByRole('textbox',{name:'Message FSLS AI'})).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('textbox',{name:'Message FSLS AI'})).toBeVisible();
+    await expect(page.getByText('Waking up the models…',{exact:true})).toBeVisible();
+    await expect(page.getByRole('textbox',{name:'Message FSLS AI'})).toHaveCount(0);
   });
 }

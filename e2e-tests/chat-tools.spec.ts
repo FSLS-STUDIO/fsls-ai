@@ -33,8 +33,10 @@ test('previews an image and retries an attachment without exposing internal reas
       await route.fulfill({ json: conversation });
     }
   });
-  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
+  await page.clock.install();
   await page.goto('/');
+  await page.clock.runFor(7050);
+  await page.getByRole('button',{name:'ENTER FSLS AI'}).click();
   const freshPng = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 16;
@@ -70,8 +72,10 @@ test('searches, renames, and deletes a conversation', async ({ page }) => {
       await route.fulfill({ json: { id } });
     }
   });
-  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
+  await page.clock.install();
   await page.goto('/');
+  await page.clock.runFor(7050);
+  await page.getByRole('button',{name:'ENTER FSLS AI'}).click();
   const search = page.getByRole('searchbox', { name: 'Search conversations' });
   await search.fill('No match');
   await expect(page.getByText('No chats match your search.')).toBeVisible();

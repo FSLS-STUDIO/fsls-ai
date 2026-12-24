@@ -22,8 +22,10 @@ test('renders structured Markdown in an assistant reply without changing the typ
   await page.route(`**/api/conversations/${id}`, (route) => route.fulfill({ json: conversation }));
   await page.route('**/api/chat', (route) => route.fulfill({ json: conversation }));
 
-  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
+  await page.clock.install();
   await page.goto('/');
+  await page.clock.runFor(7050);
+  await page.getByRole('button',{name:'ENTER FSLS AI'}).click();
   await page.getByRole('textbox', { name: 'Message FSLS AI' }).fill(question);
   await page.getByRole('button', { name: 'Send message' }).click();
 
