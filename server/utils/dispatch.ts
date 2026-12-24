@@ -1,3 +1,4 @@
+import {liveRadar,radarLookup} from './live-radar';
 import {workersReply,workersGeneration,type WorkersAI} from './workers-ai';
 import {identityAnswer,identityInstructions} from './identity';
 import {workingContext,intelligenceCore} from './model';
@@ -19,11 +20,12 @@ export function prepare(job:Job,input:Message[],p:Profile,record:Meter){
  const question=input.at(-1)!.content;
  const research=isResearchAssistant(provider);
  const coding=provider==='forge'||tool==='code';
- const web=deep||tool==='web'||(research&&searchRequired(question));
+ const radar=provider==='radar'&&!deep&&tool==='chat'?radarLookup(question):undefined;
+ const web=!radar&&(deep||tool==='web'||(research&&searchRequired(question)));
  if(deep&&!research)throw createError({statusCode:400,statusMessage:'Select a research assistant'});
  const rule=p.rule;
  const ai=job.ai && !web && !image && tool!=='image' && (provider==='auto'||provider==='forge'||research) ? job.ai : undefined;
- const keys=ai ? {} as ReturnType<typeof chatProviderKeys> : chatProviderKeys(provider);
+ const keys=ai||radar ? {} as ReturnType<typeof chatProviderKeys> : chatProviderKeys(provider);
  const initial=chooseLevel(mode,question,!!image);
  const autoDepth=coding && mode==='auto' && (/\b(debug|refactor)\b/i.test(question)||question.length>700||(input.findLast(m=>m.canvas)?.canvas?.files?.length||0)>=5);
  const desired:Level=deep||autoDepth?'high':research||coding?analysisLevel(question,initial,provider):initial;
@@ -50,6 +52,7 @@ export function prepare(job:Job,input:Message[],p:Profile,record:Meter){
  units.input=(Math.min(length,80000)+12000+(coding?projectSize:0)+(image?4096:0))*(deep?2:1);
  units.output=coding?(level==='high'?28000:14000):web?24000:level==='high'?8192:4096;
  async function run():Promise<{answer:Message;image?:string}>{
+  if(radar)return {answer:await liveRadar(radar)};
   if(ai){
     if(coding)return {answer:await codeReply(keys,'auto',level,input,edited,provider==='forge'?workersGeneration.model:undefined,ai)};
     if(research)return {answer:await aerisReply(input,level,{...keys,ai},false,provider)};
