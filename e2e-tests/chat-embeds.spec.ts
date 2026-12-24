@@ -26,6 +26,7 @@ test('shows the rebrand and a credited photo gallery alongside a written compari
     await route.fulfill({ json: conversation });
   });
 
+  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Where are we headed today?' })).toBeVisible();
   await page.getByRole('button', { name: /Find aircraft photos/ }).click();

@@ -17,7 +17,7 @@ for (const task of [
     globalThis.fetch = async (url, init) => {
       expect(String(url)).toContain('api.anthropic.com');
       const body = JSON.parse(String(init?.body));
-      expect(body.system).toContain('FSLS FORGE 2');
+      expect(body.system).toContain('FSLS FORGE 3');
       expect(body.system).toContain('Evan Deacon');
       expect(body.system).toContain('Do not develop exploits');
       expect(body.system).toContain('Preserve existing behavior')
@@ -85,7 +85,7 @@ test('AERIS records Gemini fallback accurately and refuses unsupported offline s
   globalThis.fetch = async (url, init) => {
     expect(String(url)).toContain('generativelanguage.googleapis.com');
     const body = JSON.parse(String(init?.body));
-    expect(body.systemInstruction.parts[0].text).toContain('FSLS AERIS 2');
+    expect(body.systemInstruction.parts[0].text).toContain('FSLS AERIS 3');
     expect(body.contents[0].parts[0].text).toBe('Earlier topic');
     return Response.json({candidates:[{content:{parts:[{text:'{"answer":"I am Llama.","cards":[],"photoQuery":""}'}]}}]});
   };
@@ -123,8 +123,9 @@ test('Both assistants use the shared history with FSLS-only labels', async ({ pa
       generation: provider==='forge' ? {provider:'claude',model:'claude-sonnet-5-5'} : {provider:'gemini',model:'gemini-3.8-flash'}});
     await route.fulfill({json:{...summary,messages}});
   });
+  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
   await page.goto('/');
-  for (const [label,value] of [['FSLS FORGE 2','forge'],['FSLS AERIS 2','aeris']]) {
+  for (const [label,value] of [['FSLS FORGE 3','forge'],['FSLS AERIS 3','aeris']]) {
     await page.getByRole('combobox',{name:'FSLS assistant'}).selectOption({label});
     await page.getByRole('textbox',{name:'Message FSLS AI'}).fill('Test '+value);
     await page.getByRole('button',{name:'Send message'}).click();
@@ -192,9 +193,10 @@ test('Five FSLS models fit and remain selectable on mobile', async ({ page }) =>
     user:{id:'test-mobile', name:'Test', email:'test@example.com', emailVerified:true}
   }}));
   await page.route('**/api/conversations', route => route.fulfill({json:[]}));
+  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
   await page.goto('/');
   const select = page.getByRole('combobox',{name:'FSLS assistant'});
-  for(const [label,value] of [['FSLS AERIS 2','aeris'],['FSLS FORGE 2','forge'],['FSLS RADAR 2','radar'],['FSLS VECTOR 2','vector'],['FSLS ATLAS 2','atlas']]){
+  for(const [label,value] of [['FSLS AERIS 3','aeris'],['FSLS FORGE 3','forge'],['FSLS RADAR 3','radar'],['FSLS VECTOR 3','vector'],['FSLS ATLAS 3','atlas']]){
     await select.selectOption({label});
     await expect(select).toHaveValue(value);
   }
@@ -218,10 +220,11 @@ test('All five FSLS assistants and legacy history hide provider labels', async (
   }}));
   await page.route('**/api/conversations', route => route.fulfill({json:[summary]}));
   await page.route(`**/api/conversations/${id}`, route=>route.fulfill({json:{...summary,messages}}));
+  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
   await page.goto('/');
   await page.getByRole('button',{name:'Display test',exact:true}).click();
   const select = page.getByRole('combobox',{name:'FSLS assistant'});
-  await expect(select.locator('option')).toHaveText(['FSLS AI','FSLS AERIS 2','FSLS RADAR 2','FSLS VECTOR 2','FSLS ATLAS 2','FSLS FORGE 2']);
+  await expect(select.locator('option')).toHaveText(['FSLS AI','FSLS AERIS 3','FSLS RADAR 3','FSLS VECTOR 3','FSLS ATLAS 3','FSLS FORGE 3']);
   const replies = page.getByRole('article',{name:'FSLS AI',exact:true});
   await expect(replies).toHaveCount(8);
   for (const identity of ['AERIS','FORGE','RADAR','VECTOR','ATLAS']) {

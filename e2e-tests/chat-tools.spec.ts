@@ -33,6 +33,7 @@ test('previews an image and retries an attachment without exposing internal reas
       await route.fulfill({ json: conversation });
     }
   });
+  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
   await page.goto('/');
   const freshPng = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -69,6 +70,7 @@ test('searches, renames, and deletes a conversation', async ({ page }) => {
       await route.fulfill({ json: { id } });
     }
   });
+  await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
   await page.goto('/');
   const search = page.getByRole('searchbox', { name: 'Search conversations' });
   await search.fill('No match');
