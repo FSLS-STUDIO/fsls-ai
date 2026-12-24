@@ -43,11 +43,12 @@ test('daily usage, upgrade request and settings work on mobile',async({page})=>{
  }
  return r.fulfill({json:{status,plan:'Free',prefs,capabilities:[],limits:{messages:40},used:{messages:40},nextReset:new Date(Date.now()+3600000).toISOString()}});
  });
- await page.goto('/');
+ await page.addInitScript(() => sessionStorage.setItem('fsls-model-3-entered','1'));
+  await page.goto('/');
  await expect(page.getByRole('button',{name:'Send message'})).toBeDisabled();
  await page.getByRole('button',{name:'Open conversations'}).click();
  await page.getByRole('button',{name:'Daily usage'}).click();
- await expect(page.getByRole('dialog',{name:/FSLS AI 2/}).getByRole('progressbar')).toHaveAttribute('aria-valuenow','100');
+ await expect(page.getByRole('dialog',{name:/FSLS AI Model 3/}).getByRole('progressbar')).toHaveAttribute('aria-valuenow','100');
  await expect(page.getByText('Control Center')).toHaveCount(0);
  await page.getByText('Request Pro access').click();
  await expect(page.getByText(/Pro request · pending/)).toBeVisible();

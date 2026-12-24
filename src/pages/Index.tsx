@@ -215,7 +215,7 @@ function ChatDesk({ user, sessionLoading }: { user?: User; sessionLoading: boole
           <div className="flex min-w-0 items-center gap-2.5">
             <Button variant="ghost" size="icon" className="size-9 rounded-xl text-[var(--runway)] hover:bg-[var(--ice)] hover:text-[var(--runway)] md:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open conversations"><Menu size={21} /></Button>
             <button type="button" className="hidden rounded-lg p-2 text-slate-300 hover:bg-white/10 md:inline-flex" aria-label="Toggle sidebar" title="Toggle sidebar" aria-expanded={!focus} onClick={() => setFocus(!focus)}><Menu size={18}/></button>
-            <div className="min-w-0"><p className="truncate text-sm font-bold">{temporary?'Temporary chat':thread.data?.title ?? 'FSLS AI 2'}</p><p className="truncate text-[11px] text-[var(--muted-ink)]">Flight Simulation Live Intelligence Studio</p></div>
+            <div className="min-w-0"><p className="truncate text-sm font-bold">{temporary?'Temporary chat':thread.data?.title ?? 'FSLS AI Model 3'}</p><p className="truncate text-[11px] text-[var(--muted-ink)]">Flight Simulation Live Intelligence Studio</p></div>
           </div>
           {temporary&&<small className="text-[var(--muted-ink)]">Transcript stays in this tab</small>}
           {thread.data && <div className="ml-auto flex items-center gap-2">

@@ -35,7 +35,7 @@ export function AccountPanel({user,a,close}:{user:User;a:Account;close:()=>void}
  const client=useQueryClient();
  const save=useMutation({mutationFn:(action:string)=>chatApi('/account',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(action==='save'?{action,prefs}:{action})}),onSuccess:()=>{signalUpdate();void client.invalidateQueries({queryKey:['account']})}});
  return <Dialog open onOpenChange={v=>!v&&close()}><DialogContent className={'fsls-theme cockpit '+prefs.theme+' max-h-[90dvh] overflow-auto w-[94vw] sm:max-w-3xl'}>
- <DialogTitle>FSLS AI 2 · Account</DialogTitle><DialogDescription>{user.email}</DialogDescription>
+ <DialogTitle>FSLS AI Model 3 · Account</DialogTitle><DialogDescription>{user.email}</DialogDescription>
  <nav className="flex gap-2 flex-wrap">{['Usage','Settings','Personalization','Privacy & security',...(a.founder?['Control Center']:[])].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>show(t)}>{t}</button>)}</nav>
  <Usage a={a}/>
  {tab==='Usage'&&<><h3>FSLS AI {a.plan}</h3><p role="status">Pro request · {a.status} {a.expires&&' · '+new Date(a.expires).toLocaleString()}</p>
